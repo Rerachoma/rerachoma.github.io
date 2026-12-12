@@ -94,10 +94,10 @@ h2 .nums {
   font-weight: normal;
 }
 
-/* 見出しの番号は、画面に入ったときに一度だけちかちかして、あとは点いたままにする。
-   ずっとちかちかさせたいときは、下の 1 を infinite に変える */
-h2 .nums .digit, .percent .digit { animation: none; }
-h2 .nums.lit .digit { animation: flicker-strong 3s 1; }
+/* 見出しの番号は、接触の悪い古い管のように、ときどきカチカチと点滅させる。
+   5s を小さくすると回数が増える。steps(1) は、なめらかに変えずにカチッと切り替える指定 */
+h2 .nums .digit { animation: flicker-strong 5s steps(1) infinite; }
+.percent .digit { animation: none; }
 @keyframes flicker-strong {
   0%, 100% { opacity: 1; }
   30%      { opacity: 1; }

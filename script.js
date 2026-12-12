@@ -130,15 +130,10 @@ if (document.querySelector(".clock-stage")) {
   window.addEventListener("scroll", lightMenu, { passive: true });
 }
 
-// ===== 見出しの番号：画面に入ったときに一度だけちかちかさせる =====
-const lamp = new IntersectionObserver(function (entries) {
-  entries.forEach(function (e) {
-    if (!e.isIntersecting) return;
-    e.target.classList.add("lit");
-    lamp.unobserve(e.target);
-  });
-}, { rootMargin: "0px 0px -15% 0px" });
-document.querySelectorAll("h2 .nums").forEach(n => lamp.observe(n));
+// ===== 見出しの番号：点滅するタイミングを1つずつずらす =====
+document.querySelectorAll("h2 .nums .digit").forEach(function (digit) {
+  digit.style.animationDelay = (-Math.random() * 5).toFixed(2) + "s";
+});
 
 // ===== 波形のグラフ：マウスや指を乗せた時刻の電圧を表示する =====
 document.querySelectorAll("svg.wave").forEach(function (svg) {
