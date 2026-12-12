@@ -532,6 +532,10 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .plate-figure.paper img { background: #f5f4ef; }
 .plate-figure figcaption { margin-top: 12px; color: var(--muted); font-size: 0.9rem; text-align: center; }
 
+/* 写真を2枚並べる（スマホでは縦に並ぶ） */
+.photo-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin: 24px 0; }
+.photo-pair .plate-figure { margin: 0; }
+
 .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; list-style: none; margin: 0; padding: 0; }
 .flow .panel { margin: 0; }
 
