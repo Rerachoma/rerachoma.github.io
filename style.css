@@ -211,17 +211,16 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   gap: 0.11em;
 }
 
-/* 記事のページの右上に出す更新日時（12本の管） */
+/* 記事のページの右上に出す更新日（8本の管） */
 .updated { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .updated small { color: var(--muted); font: 14px "Dot", "Meiryo", monospace; }
 .nixie-date {
   display: flex;
   align-items: flex-end;
   gap: 0.08em;
-  font-size: 24px;          /* この値で管の大きさが決まる */
+  font-size: 30px;          /* この値で管の大きさが決まる */
   min-height: 1.63em;
 }
-.nixie-date .colon { animation: none; }      /* 時計ではないので点滅させない */
 .nixie-date .dot { width: 0.12em; height: 0.12em; margin: 0 0.02em 0.2em; background: #ff9a4a; }
 
 /* 時計の出発点（最初の画面の中央）と到着点（メニューの右端）。
@@ -670,7 +669,7 @@ footer {
   .site-header { padding: 6px 14px; column-gap: 10px; }
   .updated { gap: 5px; }
   .updated small { font-size: 11px; }
-  .nixie-date { font-size: min(15px, 3.5vw); }
+  .nixie-date { font-size: min(20px, 5.2vw); }
   nav a { font-size: 0.8rem; }
   main { margin: 0 8px 48px; padding: 8px 18px; }
 }

@@ -40,15 +40,14 @@ if (document.querySelector(".nixie-clock")) {
   setInterval(updateClock, 1000);   // その後は1秒ごと
 }
 
-// ===== 記事のページの右上：更新日時をニキシー管で表示する =====
-// 「2026.12.12.15:00」のような文字を、数字は管、「.」と「:」はドットに置きかえる
+// ===== 記事のページの右上：更新日をニキシー管で表示する =====
+// 「2026.12.12」のような文字を、数字は管、「.」はドットに置きかえる
 document.querySelectorAll(".nixie-date").forEach(function (box) {
   const text = box.textContent.trim();
   box.setAttribute("role", "img");
   box.setAttribute("aria-label", text);        // 読み上げソフト用
   box.innerHTML = [...text].map(function (c) {
     if (c === ".") return '<span class="dot"></span>';
-    if (c === ":") return '<span class="colon"></span>';
     return `<span class="tube"><span class="digit">${c}</span></span>`;
   }).join("");
 });
