@@ -584,68 +584,32 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .work-page section > p.score[hidden] { display: none; }
 
 /* ===== 点灯の演出 =====
-   開いたとき、蛍光灯のようにカチッカチッと順番に点ける。
-   「0.5s」のような数字が、開いてから点き始めるまでの時間。全部点くまで約2.5秒 */
-@keyframes strike {          /* 2回またたいてから点く */
-  0%   { opacity: 0.12; }
-  20%  { opacity: 0.9; }
-  32%  { opacity: 0.12; }
-  58%  { opacity: 0.6; }
-  68%  { opacity: 0.12; }
-  85%, 100% { opacity: 1; }
-}
-@keyframes neon-on {         /* 名前のネオン管。消えている間は暗い色の管に見える */
-  0%, 32%, 68%  { color: #4a2236; text-shadow: none; }
-  20%, 58%, 85%, 100% { color: #fff0f7; text-shadow: var(--glow); }
-}
-@keyframes wait { from { visibility: hidden; } }
-@keyframes dark { from { opacity: 1; } 35% { opacity: 0.3; } 50% { opacity: 1; } 80%, to { opacity: 0; } }
-
-/* 1. 背景の配線（黒い幕を外す） */
-.hero::before {
+   トップページを開いたとき、暗いところからちかちかっと2回またたいて明るくなる。
+   画面全体に黒い幕をかけて、その濃さ（opacity）を変えている。1.2s が全体の長さ */
+.home::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
-  background: var(--bg);
+  z-index: 100;
+  background: #000;
   opacity: 0;
-  pointer-events: none;
-  animation: dark 0.6s 0.1s steps(1) backwards;
+  pointer-events: none;      /* 幕があっても、下のリンクを押せるようにする */
+  animation: power-on 1.2s linear backwards;
 }
-/* 2. メニュー */
-.home .logo, .home nav { animation: strike 0.5s 0.3s steps(1) backwards; }
-/* 3. 時計を左から1本ずつ */
-.home .nixie-clock .tube { animation: strike 0.5s steps(1) backwards; }
-.home .nixie-clock > :nth-child(1) { animation-delay: 0.5s; }
-.home .nixie-clock > :nth-child(2) { animation-delay: 0.65s; }
-.home .nixie-clock > :nth-child(4) { animation-delay: 0.8s; }
-.home .nixie-clock > :nth-child(5) { animation-delay: 0.95s; }
-.home .nixie-clock > :nth-child(7) { animation-delay: 1.1s; }
-.home .nixie-clock > :nth-child(8) { animation-delay: 1.25s; }
-.home .nixie-clock .colon { animation: wait 1.4s steps(1), blink 2s steps(1) infinite; }
-/* 4. 名前を1文字ずつ */
-.hero h1 span { animation: neon-on 0.5s steps(1) backwards; }
-.hero h1 span:nth-child(1) { animation-delay: 1.3s; }
-.hero h1 span:nth-child(2) { animation-delay: 1.45s; }
-.hero h1 span:nth-child(3) { animation-delay: 1.6s; }
-.hero h1 span:nth-child(4) { animation-delay: 1.75s; }
-.hero h1 span:nth-child(6) { animation-delay: 1.9s; }
-/* 「ょ」だけ接触が悪く、最後に点いて、その後もときどき消えかける */
-.hero h1 .loose { animation: neon-on 0.7s 2.1s steps(1) backwards, neon-loose 6s 4s infinite; }
-/* 5. 鋼板と紹介文 */
-.home main { animation: strike 0.5s 1.5s steps(1) backwards; }
-.hero p { animation: strike 0.5s 2s steps(1) backwards; }
+@keyframes power-on {
+  0%, 25% { opacity: 0.94; }
+  27%     { opacity: 0.45; }   /* 1回目 */
+  35%     { opacity: 0.9; }
+  50%     { opacity: 0.9; }
+  52%     { opacity: 0.3; }    /* 2回目 */
+  60%     { opacity: 0.7; }
+  100%    { opacity: 0; }      /* ふわっと明るくなる */
+}
+/* 作品のページから戻ったときは、演出を省く */
+.already-on .home::after { animation: none; }
 
-/* 作品のページから戻ったときは、すぐに全部点いた状態にする */
-.already-on .hero::before, .already-on .logo, .already-on nav, .already-on .nixie-clock .tube,
-.already-on .hero h1 span:not(.loose), .already-on main, .already-on .hero p { animation: none; }
-.already-on .nixie-clock .colon { animation: blink 2s steps(1) infinite; }
-.already-on .hero h1 .loose { animation: neon-loose 6s 2s infinite; }
-
-/* 下のほうの記事は、スクロールして見えたときに点く（script.js が付け外しする） */
-.unlit { opacity: 0.12; }
-.strike { animation: strike 0.5s steps(1) backwards; }
-@media print { .unlit { opacity: 1; } }
+/* 名前の「ょ」だけ接触が悪く、ときどき消えかける */
+.hero h1 .loose { animation: neon-loose 6s 3s infinite; }
 
 /* ===== 一番下 ===== */
 footer {
