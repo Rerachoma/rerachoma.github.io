@@ -58,7 +58,7 @@
     <section>
       <h2>仕組み</h2>
       <ol class="flow">
-        <li class="panel"><h3>1. 貯める</h3><p>トランジスタM1を3 µsだけオンにします。コイルL1に電流が流れ、エネルギーが貯まります。</p></li>
+        <li class="panel"><h3>1. 貯める</h3><p>トランジスタ（MOSFET）M1を3 µsだけオンにします。コイルL1に電流が流れ、エネルギーが貯まります。</p></li>
         <li class="panel"><h3>2. 放出する</h3><p>M1をオフにすると、コイルは電流を流し続けようとして電圧を上げ、ダイオードD1を通して出力へ送り出します。</p></li>
         <li class="panel"><h3>3. ならす</h3><p>これを1秒に5万回くり返し、出力のコンデンサで平らな電圧にします。</p></li>
       </ol>
@@ -69,8 +69,8 @@
     </section>
 
     <section>
-      <h2>部品を買いに行く</h2>
-      <p>部品をそろえるために、初めて秋葉原の秋月電子に行きました。</p>
+      <h2>1. 部品を買いに行く</h2>
+      <p>昇圧回路を作るために、初めて秋葉原の秋月電子に行きました。</p>
       <div class="photo-pair">
         <figure class="plate-figure">
           <img src="../images/akizuki-shelf.webp" width="800" height="800" loading="lazy" alt="部品の引き出しが並ぶ棚の前で、買い物かごに部品を入れている写真">
@@ -78,7 +78,7 @@
         </figure>
         <figure class="plate-figure">
           <img src="../images/akizuki-parts.webp" width="800" height="800" loading="lazy" alt="袋に入ったフォトカプラーTLP785を手に持っている写真">
-          <figcaption>フォトカプラー（TLP785）</figcaption>
+          <figcaption>フォトカプラー（今回の装置では使用しない）</figcaption>
         </figure>
       </div>
       <figure class="plate-figure">
@@ -88,8 +88,13 @@
     </section>
 
     <section>
-      <h2>実際に組んで測る</h2>
-      <p>ブレッドボードに回路を組み、ESP32-S3のボードから5 Vの電源とスイッチングの信号を送りました。</p>
+      <h2>2. 試作品1号、失敗</h2>
+      <p>ブレッドボードに試作品1号を組みました。ところが、MOSFET（M1）まわりの配線を間違えていて、ブレッドボードが溶けてしまいました。</p>
+    </section>
+
+    <section>
+      <h2>3. 作り直して完成</h2>
+      <p>回路を作り直して、完成しました。ESP32-S3のボードから5 Vの電源とスイッチングの信号を送ると、出力は9.84 Vになりました。</p>
       <figure class="plate-figure">
         <img src="../images/boost-measure.webp" width="1400" height="788" loading="lazy" alt="出力にテスターを当てて、9.84 Vと表示されている写真">
         <figcaption>出力の測定。テスターの表示は9.84 V</figcaption>
