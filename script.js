@@ -135,6 +135,35 @@ document.querySelectorAll("h2 .nums .digit").forEach(function (digit) {
   digit.style.animationDelay = (-Math.random() * 5).toFixed(2) + "s";
 });
 
+// ===== 記事を、見えたときに蛍光灯のように点ける =====
+// 「動きを減らす」設定の人には、最初から全部点けておく
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  // 一覧は中身を1つずつ、それ以外はそのまま1つとして点ける
+  const lists = ".cards, .log, .skills, .links, .flow, .puzzles";
+  const lamps = [...document.querySelectorAll("main section > *")]
+    .flatMap(e => e.matches(lists) ? [...e.children] : [e]);
+
+  const watcher = new IntersectionObserver(function (entries) {
+    entries.filter(e => e.isIntersecting).forEach(function (e, i) {
+      const lamp = e.target;
+      watcher.unobserve(lamp);
+      lamp.style.animationDelay = i * 0.12 + "s";      // 同時に見えたものは、0.12秒ずつずらす
+      lamp.classList.replace("unlit", "strike");
+      lamp.addEventListener("animationend", function done(event) {
+        if (event.target !== lamp) return;             // 中の数字などの動きは無視する
+        lamp.classList.remove("strike");
+        lamp.style.animationDelay = "";
+        lamp.removeEventListener("animationend", done);
+      });
+    });
+  }, { rootMargin: "0px 0px -8% 0px" });
+
+  lamps.forEach(function (lamp) {
+    lamp.classList.add("unlit");
+    watcher.observe(lamp);
+  });
+}
+
 // ===== 波形のグラフ：マウスや指を乗せた時刻の電圧を表示する =====
 document.querySelectorAll("svg.wave").forEach(function (svg) {
   const points = svg.dataset.points.split(";").map(p => p.split(",").map(Number));   // [時間 ms, 電圧 V]
