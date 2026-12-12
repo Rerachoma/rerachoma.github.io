@@ -135,6 +135,27 @@ document.querySelectorAll("h2 .nums .digit").forEach(function (digit) {
   digit.style.animationDelay = (-Math.random() * 5).toFixed(2) + "s";
 });
 
+// ===== 製作記録：新しいものだけ表示して、残りはボタンで開く =====
+const LOG_COUNT = 2;                   // 最初に表示する件数
+const oldLogs = [...document.querySelectorAll(".log > li")].slice(LOG_COUNT);
+if (oldLogs.length) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "more-log";
+  function setOpen(open) {
+    oldLogs.forEach(li => li.hidden = !open);
+    button.setAttribute("aria-expanded", open);
+    button.textContent = open ? "閉じる" : `もっと見る（あと${oldLogs.length}件）`;
+  }
+  button.addEventListener("click", function () {
+    const open = button.getAttribute("aria-expanded") !== "true";
+    setOpen(open);
+    if (!open) document.querySelector("#log").scrollIntoView();   // 閉じたら見出しの位置に戻る
+  });
+  setOpen(false);
+  document.querySelector(".log").after(button);
+}
+
 // ===== 波形のグラフ：マウスや指を乗せた時刻の電圧を表示する =====
 document.querySelectorAll("svg.wave").forEach(function (svg) {
   const points = svg.dataset.points.split(";").map(p => p.split(",").map(Number));   // [時間 ms, 電圧 V]
