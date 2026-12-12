@@ -48,7 +48,7 @@ document.querySelectorAll(".tube").forEach(function (tube) {
   tube.prepend(ghosts);     // 光る数字より奥に置く
 
   // 管ごとにちらつくタイミングをずらす（全部同時だと不自然なので）
-  tube.querySelector(".digit").style.animationDelay = (-Math.random() * 7).toFixed(2) + "s";
+  if (!tube.closest("h2")) tube.querySelector(".digit").style.animationDelay = (-Math.random() * 7).toFixed(2) + "s";
 });
 
 updateClock();                    // 最初に1回表示
@@ -140,6 +140,16 @@ if (document.querySelector(".clock-stage")) {
   lightMenu();
   window.addEventListener("scroll", lightMenu, { passive: true });
 }
+
+// ===== 見出しの番号：画面に入ったときに一度だけちかちかさせる =====
+const lamp = new IntersectionObserver(function (entries) {
+  entries.forEach(function (e) {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("lit");
+    lamp.unobserve(e.target);
+  });
+}, { rootMargin: "0px 0px -15% 0px" });
+document.querySelectorAll("h2 .nums").forEach(n => lamp.observe(n));
 
 // ===== 波形のグラフ：マウスや指を乗せた時刻の電圧を表示する =====
 document.querySelectorAll("svg.wave").forEach(function (svg) {

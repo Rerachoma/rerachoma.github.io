@@ -9,7 +9,8 @@
   --bg: #040806;        /* 背景（回路図の地の色） */
   --panel: #15181b;     /* 鋼板に取り付けた記事パネルの色 */
   --text: #e6e8eb;      /* 文字 */
-  --muted: #9aa4ae;     /* 薄い文字 */
+  --read: #dde1e5;      /* 説明の文章 */
+  --muted: #9aa4ae;     /* 薄い文字（日付や図の説明など、補足だけに使う） */
   --accent: #ff8a3d;    /* 強調色（ニキシー管のオレンジ） */
   --radius: 10px;       /* 角の丸み */
   --neon: #ff2d8f;      /* 名前のネオンの色 */
@@ -28,8 +29,8 @@ body {
     url("images/circuit.svg") top center / 640px 640px,         /* 緑の回路図を敷きつめる */
     var(--bg);
   color: var(--text);
-  font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
-  line-height: 1.8;
+  font-family: "Hiragino Sans", "Meiryo", sans-serif;
+  line-height: 1.9;
 }
 
 a { color: var(--accent); }
@@ -93,10 +94,10 @@ h2 .nums {
   font-weight: normal;
 }
 
-/* 見出しの番号は、接触の悪い古い管のように、はっきりちかちかさせる */
-h2 .nums .digit {
-  animation: flicker-strong 5s infinite;
-}
+/* 見出しの番号は、画面に入ったときに一度だけちかちかして、あとは点いたままにする。
+   ずっとちかちかさせたいときは、下の 1 を infinite に変える */
+h2 .nums .digit, .percent .digit { animation: none; }
+h2 .nums.lit .digit { animation: flicker-strong 3s 1; }
 @keyframes flicker-strong {
   0%, 100% { opacity: 1; }
   30%      { opacity: 1; }
@@ -412,7 +413,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 
 .card h3 { margin: 0 0 8px; }
 
-.card p { margin: 8px 0 0; color: var(--muted); }
+.card p { margin: 8px 0 0; color: var(--read); }
 
 .tags span {
   display: inline-block;
@@ -434,7 +435,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 }
 .panel + .panel { margin-top: 16px; }
 .panel h3 { margin: 0; }
-.panel p { margin: 6px 0 0; color: var(--muted); }
+.panel p { margin: 6px 0 0; color: var(--read); }
 
 /* ===== 今作っているもの：進み具合（中身は script.js が作る） ===== */
 .progress {
@@ -519,8 +520,17 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 10px rgba(0,0,0,0.5);
 }
 
-/* 自己紹介の文（鋼板の上に直接書く文字） */
-#about p { color: #dfe3e6; text-shadow: 0 1px 1px rgba(0,0,0,0.6); }
+/* 文章の下に敷く、模様のない黒い板。鋼板の筋と文字が重ならないようにする
+   （自己紹介と、詳細ページの文章） */
+#about p, .work-page section > p:not(.tags) {
+  margin: 16px 0;
+  padding: 18px 24px;
+  background: #15181b;
+  border: 1px solid #08090a;
+  border-radius: 4px;
+  color: var(--read);
+  font-size: 1.05rem;
+}
 
 /* ===== 連絡先：押せる銘板 ===== */
 .links {
@@ -549,7 +559,6 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 /* ===== 作品の詳細ページ（works フォルダの中） ===== */
 .work-page main { margin-top: 40px; }
 .work-page section { padding: 28px 0; }
-.work-page section > p:not(.tags) { color: #dfe3e6; }
 .work-title { margin: 0 0 12px; font-size: clamp(1.45rem, 4vw, 2rem); line-height: 1.4; text-shadow: 0 -1px 0 rgba(0,0,0,0.8); }
 .work-page section > .tags span { background: #15181b; }
 .back { margin: 8px 0 36px; }
