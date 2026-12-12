@@ -35,15 +35,30 @@ document.querySelectorAll(".progress").forEach(function (box) {
                    <span class="bar"><span style="width: ${percent}%"></span></span>`;
 });
 
+if (document.querySelector(".nixie-clock")) {
+  updateClock();                    // 最初に1回表示
+  setInterval(updateClock, 1000);   // その後は1秒ごと
+}
+
+// ===== 記事のページの右上：更新日時をニキシー管で表示する =====
+// 「2026.12.12.15:00」のような文字を、数字は管、「.」と「:」はドットに置きかえる
+document.querySelectorAll(".nixie-date").forEach(function (box) {
+  const text = box.textContent.trim();
+  box.setAttribute("role", "img");
+  box.setAttribute("aria-label", text);        // 読み上げソフト用
+  box.innerHTML = [...text].map(function (c) {
+    if (c === ".") return '<span class="dot"></span>';
+    if (c === ":") return '<span class="colon"></span>';
+    return `<span class="tube"><span class="digit">${c}</span></span>`;
+  }).join("");
+});
+
 // ===== 時計の管ごとに、ちらつくタイミングをずらす（全部同時だと不自然なので） =====
-document.querySelectorAll(".nixie-clock .digit").forEach(function (digit) {
+document.querySelectorAll(".nixie-clock .digit, .nixie-date .digit").forEach(function (digit) {
   digit.style.animationDelay = (-Math.random() * 7).toFixed(2) + "s";
 });
 
-updateClock();                    // 最初に1回表示
-setInterval(updateClock, 1000);   // その後は1秒ごと
-
-// ここから下の { } の中は、トップページだけで動かす（詳細ページの時計は最初から右上にある）
+// ここから下の { } の中は、トップページだけで動かす
 if (document.querySelector(".clock-stage")) {
   // ===== スクロールに合わせて時計を右上へ動かす =====
   // 一番上では大きく中央に、下へスクロールするほど小さくなりながら右上へ寄り、
