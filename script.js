@@ -161,3 +161,57 @@ document.querySelectorAll("svg.wave").forEach(function (svg) {
   });
   svg.addEventListener("pointerleave", () => cursor.setAttribute("visibility", "hidden"));
 });
+
+// ===== 謎解きの答え合わせ =====
+// 入力した文字はどこにも送らず、このページの中だけで確かめる。
+// 正解した問題は、見ている人のブラウザに記録しておく（localStorage）
+const quizzes = document.querySelectorAll(".quiz");
+if (quizzes.length) {
+  const score = document.querySelector(".score");
+  let solved = [];
+  try { solved = JSON.parse(localStorage.getItem("solved")) || []; } catch (e) {}
+  if (!Array.isArray(solved)) solved = [];
+
+  // 全角と半角、大文字と小文字、カタカナとひらがなの違いをなくす
+  function normalize(text) {
+    return text.normalize("NFKC").toLowerCase()
+      .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+      .replace(/[\s、。，,．.・/／]+/g, "");      // 空白や句読点は無視する
+  }
+
+  // 文字を、元に戻せない英数字に変換する
+  async function toHash(text) {
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 24);
+  }
+
+  function show(form, ok, message) {
+    form.parentElement.classList.toggle("solved", ok);
+    form.classList.toggle("wrong", !ok);
+    form.querySelector(".result").textContent = message;
+  }
+
+  function showScore() {
+    const count = [...quizzes].filter(f => solved.includes(f.dataset.day)).length;
+    score.hidden = false;
+    score.textContent = count === quizzes.length ? `全問正解！ ${count} / ${quizzes.length}` : `正解 ${count} / ${quizzes.length}`;
+  }
+
+  quizzes.forEach(function (form) {
+    const input = form.querySelector("input");
+    if (solved.includes(form.dataset.day)) show(form, true, "正解済み！");
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();              // ページが切り替わらないようにする
+      const answer = normalize(input.value);
+      if (!answer) return show(form, false, "答えを入力してください");
+      const hash = await toHash(`nazo${form.dataset.day}:${answer}`);
+      if (!form.dataset.answer.split(" ").includes(hash)) return show(form, false, "ちがいます。もう一度考えてみてください");
+      show(form, true, "正解！");
+      if (!solved.includes(form.dataset.day)) solved.push(form.dataset.day);
+      try { localStorage.setItem("solved", JSON.stringify(solved)); } catch (e) {}
+      showScore();
+    });
+  });
+  showScore();
+}

@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../style.css?v=81296299">
+  <link rel="stylesheet" href="../style.css?v=5c512ba1">
 </head>
 <body class="work-page">
   <a class="skip" href="#top">本文へ移動</a>
@@ -41,49 +41,100 @@
     <section>
       <h1 class="work-title">自作謎解き</h1>
       <p class="tags"><span>謎解き</span><span>全10問</span></p>
-      <p>自分で考えて作った謎解き「毎日謎解き」の1〜10日目です。★が多いほど難しい問題です。画像を押すと大きく表示します。</p>
+      <p>自分で考えて作った謎解き「毎日謎解き」の1〜10日目です。★が多いほど難しい問題です。画像を押すと大きく表示します。答えは、ひらがなでもカタカナでも大丈夫です。</p>
+      <p class="score" hidden></p>
 
-      <!-- 問題を増やすときは <li class="panel"> から </li> までを1つコピーして、日数・★・画像を変える -->
+      <!-- 問題を増やすときは <li class="panel"> から </li> までを1つコピーして、日数・★・画像を変える。
+           data-answer は答えを変換した文字列（答えがそのまま見えないようにするため） -->
       <ol class="puzzles">
         <li class="panel">
           <h2>1日目 <small>難易度 ★★★</small></h2>
           <a href="../images/puzzle-01.webp"><img src="../images/puzzle-01.webp" width="1080" height="1350" loading="lazy" alt="毎日謎解き1日目の問題"></a>
+          <form class="quiz" data-day="1" data-answer="1aeb60406ec51f74e0111e8a b9c318f38ba7c4b1aa989923 e5962bed37057d091c69c8c7">
+            <input type="text" aria-label="1日目の答え" placeholder="答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit">送信</button>
+            <p class="result" role="status"></p>
+          </form>
         </li>
         <li class="panel">
           <h2>2日目 <small>難易度 ★</small></h2>
           <a href="../images/puzzle-02.webp"><img src="../images/puzzle-02.webp" width="1080" height="1350" loading="lazy" alt="毎日謎解き2日目の問題"></a>
+          <form class="quiz" data-day="2" data-answer="aa809e6662e02a55ff79b334 49cd05286c17cba5dcdeb6d2 243ab258e8d901b0381e3346">
+            <input type="text" aria-label="2日目の答え" placeholder="答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit">送信</button>
+            <p class="result" role="status"></p>
+          </form>
         </li>
         <li class="panel">
           <h2>3日目 <small>難易度 ★★★★</small></h2>
           <a href="../images/puzzle-03.webp"><img src="../images/puzzle-03.webp" width="1080" height="1350" loading="lazy" alt="毎日謎解き3日目の問題"></a>
+          <form class="quiz" data-day="3" data-answer="d4f87a926173f39d44acbfc4 3dbc6de278076fbda1870949 5584159ea8edfbecefa44f22 8325c4432be6dbefd6df7321 5167e6f73cc10703561dcdd0">
+            <input type="text" aria-label="3日目の答え" placeholder="答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit">送信</button>
+            <p class="result" role="status"></p>
+          </form>
         </li>
         <li class="panel">
           <h2>4日目 <small>難易度 ★★</small></h2>
           <a href="../images/puzzle-04.webp"><img src="../images/puzzle-04.webp" width="1080" height="1350" loading="lazy" alt="毎日謎解き4日目の問題"></a>
+          <details class="reveal">
+            <summary>答えを見る</summary>
+            <p>リトライ・アカテン・フライング・デナオシ</p>
+          </details>
         </li>
         <li class="panel">
           <h2>5日目 <small>難易度 ★★</small></h2>
           <a href="../images/puzzle-05.webp"><img src="../images/puzzle-05.webp" width="1080" height="1350" loading="lazy" alt="毎日謎解き5日目の問題"></a>
+          <form class="quiz" data-day="5" data-answer="762c8bb1ca8d10fc25dd4af6 5013dbfca5373ade0998b53b">
+            <input type="text" aria-label="5日目の答え" placeholder="答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit">送信</button>
+            <p class="result" role="status"></p>
+          </form>
         </li>
         <li class="panel">
           <h2>6日目 <small>難易度 ★★★</small></h2>
           <a href="../images/puzzle-06.webp"><img src="../images/puzzle-06.webp" width="1080" height="1350" loading="lazy" alt="毎日謎解き6日目の問題"></a>
+          <form class="quiz" data-day="6" data-answer="a518c37cc1a98c156ca4192d d412adf8632497880ab478eb">
+            <input type="text" aria-label="6日目の答え" placeholder="答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit">送信</button>
+            <p class="result" role="status"></p>
+          </form>
         </li>
         <li class="panel">
           <h2>7日目 <small>難易度 ★</small></h2>
           <a href="../images/puzzle-07.webp"><img src="../images/puzzle-07.webp" width="1080" height="1350" loading="lazy" alt="毎日謎解き7日目の問題"></a>
+          <form class="quiz" data-day="7" data-answer="7eb6eaf4fc1b5eed82379fc5 65bc3ec56dd668915e6e9caa">
+            <input type="text" aria-label="7日目の答え" placeholder="答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit">送信</button>
+            <p class="result" role="status"></p>
+          </form>
         </li>
         <li class="panel">
           <h2>8日目 <small>難易度 ★★★★</small></h2>
           <a href="../images/puzzle-08.webp"><img src="../images/puzzle-08.webp" width="1080" height="1350" loading="lazy" alt="毎日謎解き8日目の問題"></a>
+          <form class="quiz" data-day="8" data-answer="aeffd5716780aff8eb8f4d91 0b6892d19da654e904e31a5c 85be133c6b9e27835ff12f84">
+            <input type="text" aria-label="8日目の答え" placeholder="答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit">送信</button>
+            <p class="result" role="status"></p>
+          </form>
         </li>
         <li class="panel">
           <h2>9日目 <small>難易度 ★★★★★</small></h2>
           <a href="../images/puzzle-09.webp"><img src="../images/puzzle-09.webp" width="1080" height="1350" loading="lazy" alt="毎日謎解き9日目の問題"></a>
+          <form class="quiz" data-day="9" data-answer="bdb7c301072ee356ce87c9a9 f04ef650b37da31a3d193d2b">
+            <input type="text" aria-label="9日目の答え" placeholder="答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit">送信</button>
+            <p class="result" role="status"></p>
+          </form>
         </li>
         <li class="panel">
           <h2>10日目 <small>難易度 ★</small></h2>
           <a href="../images/puzzle-10.webp"><img src="../images/puzzle-10.webp" width="1080" height="1350" loading="lazy" alt="毎日謎解き10日目の問題"></a>
+          <form class="quiz" data-day="10" data-answer="87e54773e0eb16774df4ae82 87d12410f052245676d3a410">
+            <input type="text" aria-label="10日目の答え" placeholder="答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit">送信</button>
+            <p class="result" role="status"></p>
+          </form>
         </li>
       </ol>
     </section>
@@ -95,6 +146,6 @@
     <p>&copy; 2026 れらっちょま</p>
   </footer>
 
-  <script src="../script.js?v=7a4778b9"></script>
+  <script src="../script.js?v=2abe978a"></script>
 </body>
 </html>

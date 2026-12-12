@@ -545,6 +545,52 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .puzzles small { font-size: 1rem; color: var(--accent); }
 .puzzles img { display: block; width: 100%; height: auto; image-rendering: auto; }
 
+/* 答えの入力欄と送信ボタン */
+.quiz { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.quiz input, .quiz button { height: 44px; border: 0; border-radius: 0; appearance: none; font: inherit; font-size: 16px; }
+.quiz input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  background: #050607;
+  color: var(--text);
+  outline: 2px solid #4a5158;
+}
+.quiz input::placeholder { color: var(--muted); }
+.quiz input:focus { outline-color: var(--accent); }
+.quiz button {
+  padding: 0 20px;
+  background: var(--accent);
+  color: #14171a;
+  font-family: "Dot", "Meiryo", monospace;
+  box-shadow: 0 4px 0 #8a3200;
+  cursor: pointer;
+}
+.quiz button:hover { background: #ffb070; }
+.quiz button:active { transform: translateY(4px); box-shadow: none; }   /* 押し込む */
+.quiz button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* 押すと答えが開くボタン */
+.reveal { margin-top: 16px; }
+.reveal summary {
+  width: fit-content;
+  padding: 6px 20px;
+  background: var(--accent);
+  color: #14171a;
+  font-family: "Dot", "Meiryo", monospace;
+  box-shadow: 0 4px 0 #8a3200;
+  list-style: none;
+  cursor: pointer;
+}
+.reveal summary::-webkit-details-marker { display: none; }
+.reveal summary:hover { background: #ffb070; }
+.reveal p { margin: 16px 0 0; color: #6fe0a0; }
+.quiz .result { flex-basis: 100%; min-height: 1.9em; margin: 0; }
+.quiz.wrong .result { color: #ff9c9c; }
+.solved .result { color: #6fe0a0; }
+.puzzles .solved { box-shadow: 0 -4px 0 #35b46e, -4px 0 0 #35b46e, 4px 0 0 #35b46e, 0 4px 0 #35b46e, 8px 12px 0 rgba(0,0,0,0.45); }   /* 正解すると枠が緑に光る */
+.work-page section > p.score { font-family: "Dot", "Meiryo", monospace; font-size: 1.25rem; color: var(--accent); }
+.work-page section > p.score[hidden] { display: none; }
+
 /* ===== 一番下 ===== */
 footer {
   text-align: center;
