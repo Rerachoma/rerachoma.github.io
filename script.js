@@ -35,20 +35,9 @@ document.querySelectorAll(".progress").forEach(function (box) {
                    <span class="bar"><span style="width: ${percent}%"></span></span>`;
 });
 
-// ===== 管の中の「消えている電極」を作る =====
-// 本物のニキシー管は 0〜9 の電極が重なって入っているので、全部をうっすら表示する
-document.querySelectorAll(".tube").forEach(function (tube) {
-  const ghosts = document.createElement("span");
-  ghosts.className = "ghosts";
-  for (let n = 0; n <= 9; n++) {
-    const g = document.createElement("span");
-    g.textContent = n;
-    ghosts.appendChild(g);
-  }
-  tube.prepend(ghosts);     // 光る数字より奥に置く
-
-  // 管ごとにちらつくタイミングをずらす（全部同時だと不自然なので）
-  if (!tube.closest("h2")) tube.querySelector(".digit").style.animationDelay = (-Math.random() * 7).toFixed(2) + "s";
+// ===== 時計の管ごとに、ちらつくタイミングをずらす（全部同時だと不自然なので） =====
+document.querySelectorAll(".nixie-clock .digit").forEach(function (digit) {
+  digit.style.animationDelay = (-Math.random() * 7).toFixed(2) + "s";
 });
 
 updateClock();                    // 最初に1回表示

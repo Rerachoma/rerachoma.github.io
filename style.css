@@ -1,7 +1,9 @@
-/* ネオンサイン用の丸い字体（Zen Maru Gothic、SIL Open Font License）。ひらがなだけ入っている */
+/* 見出しや時計に使うドットの字体（DotGothic16、SIL Open Font License）。
+   軽くするため、かな・英数字・よく使う漢字だけ入れてある。入っていない漢字は普通の字体で出る */
 @font-face {
-  font-family: "Neon Maru";
-  src: url("fonts/ZenMaruGothic-hiragana.woff2") format("woff2");
+  font-family: "Dot";
+  src: url("fonts/DotGothic16.woff") format("woff");
+  font-display: swap;
 }
 
 /* ===== 色やサイズの設定（ここを変えると全体の雰囲気が変わる） ===== */
@@ -12,7 +14,6 @@
   --read: #dde1e5;      /* 説明の文章 */
   --muted: #9aa4ae;     /* 薄い文字（日付や図の説明など、補足だけに使う） */
   --accent: #ff8a3d;    /* 強調色（ニキシー管のオレンジ） */
-  --radius: 10px;       /* 角の丸み */
   --neon: #ff2d8f;      /* 名前のネオンの色 */
   --clock-big: min(11vw, 22vh, 150px);   /* 開いたときの時計の大きさ */
   --header-height: 66px;                 /* 上のメニューの帯の高さ */
@@ -24,16 +25,21 @@
 
 body {
   margin: 0;
-  background:
-    linear-gradient(rgba(4, 8, 6, 0.4), rgba(4, 8, 6, 0.4)),   /* 回路図を暗くする幕。0.4 を大きくすると配線が暗くなる */
-    url("images/circuit.svg") top center / 640px 640px,         /* 緑の回路図を敷きつめる */
-    var(--bg);
+  background: url("images/circ-dot.png") top center / 852px 852px, var(--bg);   /* ドットの回路図を敷きつめる */
+  image-rendering: pixelated;      /* 小さいドット絵を、ぼかさずに拡大する */
   color: var(--text);
   font-family: "Hiragino Sans", "Meiryo", sans-serif;
   line-height: 1.9;
 }
 
 a { color: var(--accent); }
+
+/* ドットの字体で見せる場所（説明の文章は、読みやすい普通の字体のまま） */
+h1, h2, h3, nav, .logo, .tags, .steps, .skills, .links, .log time, .more, .back, .percent, .digit {
+  font-family: "Dot", "Meiryo", monospace;
+  font-weight: normal;
+}
+h3 { font-size: 1.25rem; line-height: 1.5; }
 
 /* ===== 鋼鉄の板 =====
    main 全体を、暗闇の中に浮かぶ1枚の鋼板にする */
@@ -42,19 +48,11 @@ main {
   max-width: 1000px;
   margin: 0 auto 80px;
   padding: 8px 48px;
-  border-radius: 6px;
-  background:
-    linear-gradient(115deg, rgba(255,255,255,0.07), transparent 28%, transparent 62%, rgba(255,255,255,0.05) 80%, transparent),  /* 斜めに光が当たったつや */
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 3px),   /* ヘアライン（横の細かい傷） */
-    repeating-linear-gradient(0deg, rgba(0,0,0,0.10) 0 1px, transparent 1px 7px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0 2px, transparent 2px 11px),
-    linear-gradient(180deg, #4a5055, #34393d);                                              /* 鋼の地の色 */
-  border: 1px solid #0b0d0f;
+  background: url("images/steel-dot.png") 0 0 / 256px 256px;   /* 鋼板のドット絵 */
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.18),   /* 上のふちの光 */
-    inset 0 -2px 0 rgba(0,0,0,0.5),         /* 下のふちの影 */
-    0 0 0 6px rgba(0,0,0,0.35),
-    0 40px 100px rgba(0,0,0,0.9);           /* 暗闇に落ちる影 */
+    0 -4px 0 #9aa3aa, -4px 0 0 #7b848b,     /* 上と左の明るいふち */
+    4px 0 0 #2a2e32, 0 4px 0 #1d2023,       /* 右と下の暗いふち */
+    12px 16px 0 rgba(0,0,0,0.6);            /* 影 */
 }
 
 /* 鋼板の四隅のリベット */
@@ -63,12 +61,12 @@ main::before {
   position: absolute;
   inset: 14px;
   pointer-events: none;
-  --rivet: radial-gradient(circle at 35% 35%, #c9ced2 0 1px, #7d8489 3px, #3a3f43 6px, rgba(0,0,0,0.6) 7px, transparent 8px);
+  --rivet: conic-gradient(#c9ced2 25%, #3a3f43 0 50%, #7d8489 0 75%, #a7adb2 0);
   background:
-    var(--rivet) top left     / 16px 16px no-repeat,
-    var(--rivet) top right    / 16px 16px no-repeat,
-    var(--rivet) bottom left  / 16px 16px no-repeat,
-    var(--rivet) bottom right / 16px 16px no-repeat;
+    var(--rivet) top left     / 12px 12px no-repeat,
+    var(--rivet) top right    / 12px 12px no-repeat,
+    var(--rivet) bottom left  / 12px 12px no-repeat,
+    var(--rivet) bottom right / 12px 12px no-repeat;
 }
 
 section {
@@ -77,13 +75,14 @@ section {
 }
 
 h2 {
-  font-size: 1.6rem;
+  font-size: 32px;         /* 16 の倍数だと、ドットがきれいに並ぶ */
+  line-height: 1.3;
   margin: 0 0 24px;
   display: flex;
   align-items: center;
   gap: 14px;
   color: #e9ecef;
-  text-shadow: 0 -1px 0 rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.12);   /* 鋼板に刻印したように見せる */
+  text-shadow: 3px 3px 0 #14171a;
 }
 
 /* 見出しの前の番号（小さなニキシー管を2本並べる。管の見た目は下の .tube と共通） */
@@ -123,15 +122,14 @@ h2 .nums.lit .digit { animation: flicker-strong 3s 1; }
   align-items: center;
   gap: 28px;
   padding: 8px 24px;
-  background: rgba(4, 5, 6, 0.92);
-  border-bottom: 1px solid #1a1d20;
+  background: #050807;
+  border-bottom: 4px solid #1d4a30;
   z-index: 10;
 }
 
 .logo {
   margin-right: auto;      /* メニューと時計を右に寄せる */
   color: var(--text);
-  font-weight: bold;
   text-decoration: none;
 }
 
@@ -142,10 +140,10 @@ nav a {
 }
 
 nav a:hover { color: var(--accent); }
-nav a.now { color: var(--accent); text-shadow: 0 0 10px rgba(255, 122, 26, 0.7); }   /* 今見ている項目 */
+nav a.now { color: var(--accent); }   /* 今見ている項目 */
 
 /* キーボードで操作している人に、今どこを選んでいるかを見せる */
-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .skip { position: fixed; left: 12px; top: -60px; z-index: 30; padding: 8px 16px; background: #000; }
 .skip:focus { top: 12px; }
 
@@ -158,23 +156,18 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   align-items: center;
   text-align: center;
   padding: 40px 20px;
-  background: radial-gradient(ellipse 560px 62% at 50% 50%, rgba(4, 8, 6, 0.95) 45%, transparent 100%);  /* 文字の後ろだけ配線を隠して読みやすくする */
 }
 
-/* ネオンサイン：芯はほぼ白、外へいくほどネオンの色になる */
+/* ドットのネオンサイン：白い文字を、ネオンの色で1ドット分ふちどる */
 .hero h1 {
   --glow:
-    0 0 0.03em #fff,
-    0 0 0.08em #ffb3d6,
-    0 0 0.18em var(--neon),
-    0 0 0.4em  var(--neon),
-    0 0 0.9em  var(--neon);
+    0.045em 0 0 var(--neon), -0.045em 0 0 var(--neon),
+    0 0.045em 0 var(--neon), 0 -0.045em 0 var(--neon),
+    0.09em 0.09em 0 #6b0f3c;
   margin: 0 0 16px;
-  font-family: "Neon Maru", "HGMaruGothicMPRO", "Hiragino Maru Gothic ProN", sans-serif;
-  font-weight: 400;
-  font-size: 4.6rem;
+  font-size: 80px;
   line-height: 1.4;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   color: #fff0f7;
   text-shadow: var(--glow);
   animation: neon-on 1.6s linear;      /* 開いたときに、またたいてから点く */
@@ -188,10 +181,17 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 }
 @keyframes neon-loose {
   0%, 60%, 63%, 66%, 72%, 100% { color: #fff0f7; text-shadow: var(--glow); }
-  61%, 62%, 67%, 71%           { color: #7a3a5a; text-shadow: 0 0 0.1em #7a1a48; }
+  61%, 62%, 67%, 71%           { color: #7a3a5a; text-shadow: none; }
 }
 
-.hero p { color: var(--muted); }
+/* 紹介文の後ろだけ配線を隠して読みやすくする */
+.hero p, footer p {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px 16px;
+  background: var(--bg);
+}
+.hero p { color: var(--read); }
 
 /* 時計が右上に収まった後は、空いた場所の分だけ名前と紹介文を上げて中央に置く */
 .hero h1, .hero p { transition: transform 0.6s ease; }
@@ -237,78 +237,57 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   pointer-events: none;    /* 時計がリンクのクリックを邪魔しないようにする */
 }
 
-/* ガラス管1本分 */
+/* ガラス管1本分。clip-path で、上の角を階段状に切ってドット絵の丸みにする */
 .tube {
   position: relative;
   display: inline-block;
+  font-size: 1.08em;
   width: 0.9em;
   height: 1.5em;
-  border-radius: 0.45em 0.45em 0.1em 0.1em;    /* 上が丸いガラス管 */
-  background:
-    radial-gradient(ellipse at 50% 45%, rgba(255, 110, 30, 0.22), transparent 65%),  /* 数字の光が管の中に広がる */
-    linear-gradient(0deg, #1b1714 0 0.16em, #3a332d 0.16em 0.175em, transparent 0.175em), /* 下の台座 */
-    #0b0907;
-  border: 1px solid rgba(190, 200, 210, 0.22);  /* ガラスのふち（灰色がかった透明） */
-  box-shadow:
-    inset 0 0 0.2em rgba(0, 0, 0, 0.9),
-    inset 0 0 0.5em rgba(255, 100, 20, 0.12),
-    0 0 0.35em rgba(255, 100, 20, 0.15);       /* 外にもれる光 */
-  overflow: hidden;
-  font-family: "Bahnschrift Light Condensed", "Bahnschrift Light", "Segoe UI Light", sans-serif;
-  font-weight: 300;
-  font-size: 1.08em;        /* 細くて縦長の数字（電極の針金っぽく） */
+  background: linear-gradient(0deg, #4a3a2e 0 0.15em, #2a1c12 0);   /* 下の台座と、管のふち */
+  clip-path: polygon(
+    0.24em 0, calc(100% - 0.24em) 0, calc(100% - 0.24em) 0.06em, calc(100% - 0.12em) 0.06em,
+    calc(100% - 0.12em) 0.12em, calc(100% - 0.06em) 0.12em, calc(100% - 0.06em) 0.24em, 100% 0.24em,
+    100% 100%, 0 100%,
+    0 0.24em, 0.06em 0.24em, 0.06em 0.12em, 0.12em 0.12em, 0.12em 0.06em, 0.24em 0.06em);
   line-height: 1;
   vertical-align: middle;
 }
 
-/* 消えている電極（0〜9 が奥に重なって、うっすら金属色に見える。script.js が作る） */
-.ghosts span {
+/* 管の中（市松もようの網） */
+.tube::before {
+  content: "";
   position: absolute;
-  inset: 0 0 0.16em 0;
-  display: grid;
-  place-items: center;
-  color: rgba(150, 130, 110, 0.22);
+  inset: 0.06em 0.06em 0.15em;
+  background: conic-gradient(#1c120b 25%, #150d08 0 50%, #1c120b 0 75%, #150d08 0) 0 0 / 0.12em 0.12em;
+  clip-path: inherit;
+}
+
+/* ガラスの反射（左上の縦の線） */
+.tube::after {
+  content: "";
+  position: absolute;
+  left: 0.13em;
+  top: 0.24em;
+  width: 0.05em;
+  height: 0.3em;
+  background: #a89888;
 }
 
 /* 光っている数字 */
 .digit {
   position: absolute;
-  inset: 0 0 0.16em 0;      /* 台座の上の中央 */
+  inset: 0 0 0.1em 0;       /* 台座の上の中央 */
+  z-index: 1;
   display: grid;
   place-items: center;
-  color: #ffe2bf;           /* 芯は白に近いオレンジ */
-  text-shadow:
-    0 0 0.015em #fff1dc,
-    0 0 0.05em #ffb066,
-    0 0 0.14em #ff7a1a,
-    0 0 0.3em  #ff5a00,
-    0 0 0.6em  rgba(255, 80, 0, 0.5);
+  font-size: 1.15em;
+  color: #ffd9a0;
+  text-shadow:              /* オレンジのふちどりと、右下の影 */
+    0.04em 0 0 #ff7a1a, -0.04em 0 0 #ff7a1a,
+    0 0.04em 0 #ff7a1a, 0 -0.04em 0 #ff7a1a,
+    0.08em 0.08em 0 #8a3200;
   animation: flicker 7s infinite;    /* ときどきかすかにちらつく */
-}
-
-/* 前面の六角形の網（アノードメッシュ）。本物は数字の手前にある */
-.tube::before {
-  content: "";
-  position: absolute;
-  inset: 0.08em 0.06em 0.2em;
-  border-radius: 0.38em 0.38em 0.04em 0.04em;
-  background:
-    repeating-linear-gradient(0deg,   rgba(170, 160, 150, 0.16) 0 1px, transparent 1px 0.075em),
-    repeating-linear-gradient(60deg,  rgba(170, 160, 150, 0.16) 0 1px, transparent 1px 0.075em),
-    repeating-linear-gradient(120deg, rgba(170, 160, 150, 0.16) 0 1px, transparent 1px 0.075em);
-  pointer-events: none;
-}
-
-/* ガラスの反射と、てっぺんの封じ口 */
-.tube::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 50% 0.05em, rgba(220, 230, 240, 0.35) 0 0.035em, transparent 0.05em),     /* 封じ口の小さな突起 */
-    linear-gradient(90deg, transparent 12%, rgba(255, 255, 255, 0.07) 16%, rgba(255, 255, 255, 0.015) 22%, transparent 32%), /* 左の縦の反射 */
-    linear-gradient(90deg, transparent 80%, rgba(255, 255, 255, 0.05) 85%, transparent 89%);           /* 右の細い反射 */
-  pointer-events: none;
 }
 
 /* 数字が変わった瞬間に少し強く光る */
@@ -329,15 +308,14 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   78%      { opacity: 1; }
 }
 
-/* 時と分の間の「:」（小さなネオン球2つ） */
+/* 時と分の間の「:」（四角いドット2つ） */
 .colon {
   width: 0.14em;
   height: 0.6em;
   margin-bottom: 0.45em;
   background:
-    radial-gradient(circle, #ffd0a0 0 0.03em, #ff7a2a 0.045em, transparent 0.07em) top    / 0.14em 0.14em no-repeat,
-    radial-gradient(circle, #ffd0a0 0 0.03em, #ff7a2a 0.045em, transparent 0.07em) bottom / 0.14em 0.14em no-repeat;
-  filter: drop-shadow(0 0 0.08em #ff6a00);
+    linear-gradient(#ff9a4a, #ff9a4a) top    / 0.1em 0.1em no-repeat,
+    linear-gradient(#ff9a4a, #ff9a4a) bottom / 0.1em 0.1em no-repeat;
   animation: blink 2s steps(1) infinite;        /* 1秒ごとに点滅 */
 }
 @keyframes blink {
@@ -351,27 +329,24 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   gap: 24px;
 }
 
-/* 記事パネル：鋼板の上にネジ止めした、黒い金属の板 */
-.card {
-  position: relative;
-  background: linear-gradient(180deg, #1b1f22, var(--panel));
-  border-radius: 4px;
-  overflow: hidden;
-  border: 1px solid #08090a;
+/* 記事の板に共通の見た目：4px のドットで立体的なふちを付ける */
+.card, .panel, .skills li, .links a, .plate-figure, #about p, .work-page section > p:not(.tags) {
+  background: var(--panel);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.08),
-    0 8px 18px rgba(0,0,0,0.55);            /* 鋼板に落ちる影 */
-  transition: transform 0.2s, box-shadow 0.3s, border-color 0.3s;
+    0 -4px 0 #4a5158, -4px 0 0 #363c42,     /* 上と左の明るいふち */
+    4px 0 0 #0a0c0e, 0 4px 0 #050607,       /* 右と下の暗いふち */
+    8px 12px 0 rgba(0,0,0,0.45);            /* 鋼板に落ちる影 */
 }
 
-/* マウスを乗せると、ニキシー管が点灯するようにオレンジに光る */
+.card {
+  position: relative;
+  transition: transform 0.2s steps(2);
+}
+
+/* マウスを乗せると、ふちがオレンジに光る */
 .card:hover {
   transform: translateY(-4px);
-  border-color: rgba(255, 138, 61, 0.6);
-  box-shadow:
-    0 14px 24px rgba(0,0,0,0.6),
-    0 0 12px rgba(255, 122, 26, 0.35),
-    0 0 36px rgba(255, 90, 0, 0.2);
+  box-shadow: 0 -4px 0 var(--accent), -4px 0 0 var(--accent), 4px 0 0 var(--accent), 0 4px 0 var(--accent), 8px 16px 0 rgba(0,0,0,0.45);
 }
 
 /* パネルの四隅のネジ */
@@ -380,12 +355,12 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   position: absolute;
   inset: 6px;
   pointer-events: none;
-  --screw: radial-gradient(circle at 40% 40%, #a7adb2 0 1px, #5d6368 2.5px, #202427 4px, transparent 5px);
+  --screw: conic-gradient(#a7adb2 25%, #33383c 0 50%, #5d6368 0 75%, #7d8489 0);
   background:
-    var(--screw) top left     / 10px 10px no-repeat,
-    var(--screw) top right    / 10px 10px no-repeat,
-    var(--screw) bottom left  / 10px 10px no-repeat,
-    var(--screw) bottom right / 10px 10px no-repeat;
+    var(--screw) top left     / 8px 8px no-repeat,
+    var(--screw) top right    / 8px 8px no-repeat,
+    var(--screw) bottom left  / 8px 8px no-repeat,
+    var(--screw) bottom right / 8px 8px no-repeat;
 }
 
 .card img {
@@ -401,7 +376,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   aspect-ratio: 16 / 9;
   object-fit: contain;
   padding: 12px;
-  background: radial-gradient(ellipse at 50% 40%, #1d2a23, #0b100d);
+  background: #0c1a13;
 }
 
 /* 作品名のリンクをカード全体に広げて、どこを押しても詳細ページへ行けるようにする */
@@ -419,21 +394,14 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   display: inline-block;
   font-size: 0.8rem;
   color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
+  border: 2px solid var(--accent);
   padding: 0 10px;
   margin: 0 6px 6px 0;
 }
 
 /* ===== 記事パネル（製作中・製作記録で共通の、黒い金属の板） ===== */
-.panel {
-  background: linear-gradient(180deg, #1b1f22, var(--panel));
-  border: 1px solid #08090a;
-  border-radius: 4px;
-  padding: 18px 24px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 18px rgba(0,0,0,0.55);
-}
-.panel + .panel { margin-top: 16px; }
+.panel { padding: 18px 24px; }
+.panel + .panel { margin-top: 24px; }
 .panel h3 { margin: 0; }
 .panel p { margin: 6px 0 0; color: var(--read); }
 
@@ -453,20 +421,18 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   line-height: 1;
 }
 .progress .percent small { font-size: 0.6em; margin-left: 4px; }
-/* 溝の中で、進んだ分だけオレンジに光る棒 */
+/* 進んだ分だけ目盛りが点くゲージ */
 .progress .bar {
   flex: 1;
-  height: 10px;
-  border-radius: 5px;
-  background: #07090a;
-  box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(255,255,255,0.07);
+  height: 16px;
+  margin-right: 4px;
+  background: #050607;
+  outline: 4px solid #363c42;
 }
 .progress .bar span {
   display: block;
   height: 100%;
-  border-radius: 5px;
-  background: linear-gradient(180deg, #ffd0a0, #ff7a1a);
-  box-shadow: 0 0 10px #ff6a00;
+  background: repeating-linear-gradient(90deg, #ff8a3d 0 12px, #050607 12px 16px);   /* 目盛り */
 }
 
 /* 工程の一覧：終わった工程のランプがオレンジに点く */
@@ -486,18 +452,15 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   width: 10px;
   height: 10px;
   margin-right: 8px;
-  border-radius: 50%;
-  background: #07090a;
-  box-shadow: inset 0 0 0 1px #4a5055;
+  background: #363c42;
 }
 .steps li.done { color: var(--text); }
-.steps li.done::before { background: #ffb070; box-shadow: 0 0 8px #ff6a00; }
+.steps li.done::before { background: var(--accent); }
 
 /* ===== 製作記録 ===== */
 .log { list-style: none; margin: 0; padding: 0; }
 .log time {
   color: var(--accent);
-  font-family: Consolas, monospace;
   font-size: 0.9rem;
 }
 
@@ -505,29 +468,20 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 .skills {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 20px;
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-/* スキル：鋼板に貼った小さな銘板 */
-.skills li {
-  background: linear-gradient(180deg, #1b1f22, var(--panel));
-  border: 1px solid #08090a;
-  border-radius: 3px;
-  padding: 6px 16px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 10px rgba(0,0,0,0.5);
-}
+/* スキル：鋼板に貼った小さな銘板（見た目は上の「記事の板」と共通） */
+.skills li { padding: 6px 16px; }
 
 /* 文章の下に敷く、模様のない黒い板。鋼板の筋と文字が重ならないようにする
    （自己紹介と、詳細ページの文章） */
 #about p, .work-page section > p:not(.tags) {
-  margin: 16px 0;
+  margin: 24px 0;
   padding: 18px 24px;
-  background: #15181b;
-  border: 1px solid #08090a;
-  border-radius: 4px;
   color: var(--read);
   font-size: 1.05rem;
 }
@@ -536,7 +490,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 20px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -544,39 +498,28 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 .links a {
   display: block;
   padding: 10px 28px;
-  background: linear-gradient(180deg, #1b1f22, var(--panel));
-  border: 1px solid #08090a;
-  border-radius: 4px;
   text-decoration: none;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 10px rgba(0,0,0,0.5);
-  transition: border-color 0.3s, box-shadow 0.3s;
 }
-.links a:hover {
-  border-color: rgba(255, 138, 61, 0.6);
-  box-shadow: 0 0 14px rgba(255, 122, 26, 0.4);
-}
+.links a:hover { background: #3a2212; }
 
 /* ===== 作品の詳細ページ（works フォルダの中） ===== */
 .work-page main { margin-top: 40px; }
 .work-page section { padding: 28px 0; }
-.work-title { margin: 0 0 12px; font-size: clamp(1.45rem, 4vw, 2rem); line-height: 1.4; text-shadow: 0 -1px 0 rgba(0,0,0,0.8); }
+.work-title { margin: 0 0 12px; font-size: 32px; line-height: 1.4; text-shadow: 3px 3px 0 #14171a; }
 .work-page section > .tags span { background: #15181b; }
 .back { margin: 8px 0 36px; }
 .back a { color: #ffb27d; }
 
 .plate-figure {
-  margin: 20px 0;
+  margin: 24px 0;
   padding: 16px;
-  background: radial-gradient(ellipse at 50% 40%, #1a241f, #0b100d);
-  border: 1px solid #08090a;
-  border-radius: 4px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 18px rgba(0,0,0,0.55);
+  background: #0c1a13;
 }
-.plate-figure img, .plate-figure svg { display: block; width: 100%; height: auto; }
-.plate-figure.paper img { background: #f5f4ef; border-radius: 2px; }
+.plate-figure img, .plate-figure svg { display: block; width: 100%; height: auto; image-rendering: auto; }   /* 実物の写真や図はドットにしない */
+.plate-figure.paper img { background: #f5f4ef; }
 .plate-figure figcaption { margin-top: 12px; color: var(--muted); font-size: 0.9rem; text-align: center; }
 
-.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; list-style: none; margin: 0; padding: 0; }
 .flow .panel { margin: 0; }
 
 .spec { width: 100%; border-collapse: collapse; }
@@ -590,7 +533,6 @@ footer {
   color: var(--muted);
   font-size: 0.85rem;
   padding: 32px;
-  background: radial-gradient(ellipse 240px 60% at 50% 50%, rgba(4, 8, 6, 0.95) 40%, transparent 100%);
 }
 
 /* ===== 少し狭い画面：メニューを2段目に回す ===== */
@@ -603,7 +545,9 @@ footer {
 
 /* ===== スマホ向け ===== */
 @media (max-width: 600px) {
-  .hero h1 { font-size: 3.1rem; }
+  .hero h1 { font-size: 48px; }
+  .hero p { padding: 4px 0; }
+  h2, .work-title { font-size: 24px; text-shadow: 2px 2px 0 #14171a; }
   :root { --clock-small: 22px; --header-height: 78px; }   /* 狭い画面では、右上の時計をさらに小さくする */
   .site-header { padding: 6px 14px; }
   nav a { font-size: 0.8rem; }
