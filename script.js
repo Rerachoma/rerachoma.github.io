@@ -1,0 +1,164 @@
+// ===== ニキシー管時計 =====
+// 1秒ごとに今の時刻を読んで、6本の管の数字を書き換える
+
+function setDigit(id, value) {
+  const el = document.getElementById(id);
+  if (el.textContent !== value) {
+    el.textContent = value;
+    // 数字が変わった瞬間だけ少し明るくする（点灯した感じを出す）
+    el.classList.remove("flash");
+    void el.offsetWidth;          // アニメーションをやり直すためのおまじない
+    el.classList.add("flash");
+  }
+}
+
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");    // 例: 9 → "09"
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+
+  setDigit("h1", hh[0]); setDigit("h2", hh[1]);
+  setDigit("m1", mm[0]); setDigit("m2", mm[1]);
+  setDigit("s1", ss[0]); setDigit("s2", ss[1]);
+}
+
+// ===== 進み具合の表示を作る =====
+// 工程の一覧（.steps）のうち、class="done" が付いた割合から、ニキシー管と棒を作る
+document.querySelectorAll(".progress").forEach(function (box) {
+  const steps = box.parentElement.querySelectorAll(".steps li");
+  const done  = box.parentElement.querySelectorAll(".steps li.done");
+  const percent = steps.length ? Math.round(done.length / steps.length * 100) : 0;
+  const digits = String(percent).padStart(2, "0").split("");     // 例: 5 → "0" と "5"
+  const tubes = digits.map(d => `<span class="tube"><span class="digit">${d}</span></span>`).join("");
+  box.innerHTML = `<span class="percent">${tubes}<small>%</small></span>
+                   <span class="bar"><span style="width: ${percent}%"></span></span>`;
+});
+
+// ===== 管の中の「消えている電極」を作る =====
+// 本物のニキシー管は 0〜9 の電極が重なって入っているので、全部をうっすら表示する
+document.querySelectorAll(".tube").forEach(function (tube) {
+  const ghosts = document.createElement("span");
+  ghosts.className = "ghosts";
+  for (let n = 0; n <= 9; n++) {
+    const g = document.createElement("span");
+    g.textContent = n;
+    ghosts.appendChild(g);
+  }
+  tube.prepend(ghosts);     // 光る数字より奥に置く
+
+  // 管ごとにちらつくタイミングをずらす（全部同時だと不自然なので）
+  tube.querySelector(".digit").style.animationDelay = (-Math.random() * 7).toFixed(2) + "s";
+});
+
+updateClock();                    // 最初に1回表示
+setInterval(updateClock, 1000);   // その後は1秒ごと
+
+// ここから下の { } の中は、トップページだけで動かす（詳細ページの時計は最初から右上にある）
+if (document.querySelector(".clock-stage")) {
+  // ===== スクロールに合わせて時計を右上へ動かす =====
+  // 一番上では大きく中央に、下へスクロールするほど小さくなりながら右上へ寄り、
+  // 右上に着いたらそのまま固定される（一番上に戻っても右上のまま。ページを開き直すと大きく戻る）
+  const clock = document.querySelector(".nixie-clock");
+  const stage = document.querySelector(".clock-stage");   // 出発点（中央）
+  const dock  = document.querySelector(".clock-dock");    // 到着点（右上）
+  let from, to;
+  const hero = document.querySelector(".hero");
+  let docked = false;      // 一度でも右上に着いたら true になる
+
+  // 出発点と到着点の、位置と文字の大きさを測る
+  function measure() {
+    const a = stage.getBoundingClientRect();
+    const b = dock.getBoundingClientRect();
+    from = { x: a.left, y: a.top + window.scrollY, size: parseFloat(getComputedStyle(stage).fontSize) };
+    to   = { x: b.left, y: b.top,                  size: parseFloat(getComputedStyle(dock).fontSize) };
+    moveClock();
+  }
+
+  function moveClock() {
+    // p は進み具合。0 = 中央で大きい、1 = 右上で小さい
+    let p = Math.min(Math.max(window.scrollY / (from.y - to.y), 0), 1);
+    if (p === 1 && !docked) {
+      docked = true;
+      hero.classList.add("docked");   // 名前を、時計が抜けた場所の中央へ動かす
+    }
+    if (docked) p = 1;     // 着いた後は、上に戻っても右上のまま
+    const mix = (a, b) => a + (b - a) * p;     // a から b までの、p の割合だけ進んだ値
+
+    clock.style.fontSize = mix(from.size, to.size) + "px";
+    clock.style.transform = `translate(${mix(from.x, to.x)}px, ${mix(from.y, to.y)}px)`;
+  }
+
+  clock.classList.add("moving");
+  measure();
+
+  // ===== 時計が右上に着いた後、トップの高さを縮める =====
+  // スクロール中に高さを変えると引っかかるので、必ずスクロールが止まってから縮める
+  const plate = document.querySelector("main");
+  const header = document.querySelector(".site-header");
+  let lastY = window.scrollY;
+  let goingUp = false;
+  let stopTimer;
+
+  function shrinkHero() {
+    if (!docked || hero.classList.contains("compact")) return;
+
+    if (hero.getBoundingClientRect().bottom <= header.offsetHeight) {
+      // トップが画面の外にあるとき：見えないうちに縮め、読んでいる場所がずれないように戻す
+      const before = plate.getBoundingClientRect().top;
+      hero.classList.add("compact");
+      window.scrollBy({ top: plate.getBoundingClientRect().top - before, behavior: "instant" });
+    } else if (goingUp) {
+      // トップが見えているとき：上に戻って止まったら、なめらかに縮める
+      document.documentElement.style.overflowAnchor = "none";   // 縮む間、ブラウザに位置を補正させない
+      hero.classList.add("smooth", "compact");
+      setTimeout(() => { document.documentElement.style.overflowAnchor = ""; }, 700);
+    }
+  }
+
+  window.addEventListener("scroll", function () {
+    goingUp = window.scrollY < lastY;
+    lastY = window.scrollY;
+    clearTimeout(stopTimer);
+    stopTimer = setTimeout(shrinkHero, 250);   // 0.25秒スクロールがなければ、止まったとみなす
+  }, { passive: true });
+
+  window.addEventListener("scroll", moveClock, { passive: true });
+  window.addEventListener("resize", measure);
+  window.addEventListener("load", measure);    // 文字や画像を読み込んだ後にもう一度測る
+
+  // ===== 今見ている項目を、上のメニューで光らせる =====
+  const links = document.querySelectorAll("nav a");
+  const sections = [...links].map(a => document.querySelector(a.hash));
+  function lightMenu() {
+    const line = window.innerHeight * 0.4;        // 画面の上から4割の位置にある項目を「今」とする
+    let now = sections.findLastIndex(s => s.getBoundingClientRect().top < line);
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom) now = sections.length - 1;
+    links.forEach((a, i) => a.classList.toggle("now", i === now));
+  }
+  lightMenu();
+  window.addEventListener("scroll", lightMenu, { passive: true });
+}
+
+// ===== 波形のグラフ：マウスや指を乗せた時刻の電圧を表示する =====
+document.querySelectorAll("svg.wave").forEach(function (svg) {
+  const points = svg.dataset.points.split(";").map(p => p.split(",").map(Number));   // [時間 ms, 電圧 V]
+  const cursor = svg.querySelector(".cursor");
+  const [line, dot, box, text] = cursor.children;
+
+  svg.addEventListener("pointermove", function (e) {
+    const r = svg.getBoundingClientRect();
+    const ms = ((e.clientX - r.left) / r.width * 800 - 70) / 6.9;
+    const near = points.reduce((a, b) => Math.abs(b[0] - ms) < Math.abs(a[0] - ms) ? b : a);
+    const x = 70 + near[0] * 6.9, y = 390 - near[1] * 28;
+    line.setAttribute("x1", x); line.setAttribute("x2", x);
+    dot.setAttribute("cx", x);  dot.setAttribute("cy", y);
+    const bx = x > 560 ? x - 162 : x + 12;        // 右端では左側に出す
+    box.setAttribute("x", bx);       box.setAttribute("y", 330);
+    text.setAttribute("x", bx + 12); text.setAttribute("y", 353);
+    text.textContent = `${near[0].toFixed(1)} ms  ${near[1].toFixed(2)} V`;
+    cursor.setAttribute("visibility", "visible");
+  });
+  svg.addEventListener("pointerleave", () => cursor.setAttribute("visibility", "hidden"));
+});

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640">
+  <!-- 背景に敷きつめる回路図。上下左右の端で配線がつながるようにしてある -->
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="0.8" fill="#1b3a27"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="640" fill="url(#grid)"/>
+
+  <g fill="none" stroke="#1fa552" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- 上の横線：抵抗とコンデンサ -->
+    <path d="M0 80H200l5-9 10 18 10-18 10 18 10-18 10 18 5-9H400M400 64V96M410 64V96M410 80H640"/>
+    <!-- 左の縦線：抵抗とダイオード -->
+    <path d="M120 0V160l-9 5 18 10-18 10 18 10-18 10 18 10-9 5V520M106 520H134L120 546ZM106 546H134M120 546V640"/>
+    <!-- 右の縦線：ダイオード -->
+    <path d="M500 0V130M486 130H514L500 156ZM486 156H514M500 156V640"/>
+    <!-- トランジスタ -->
+    <path d="M120 260H280V220H330M330 198V242M330 211L352 192V80M330 229L352 248V300"/>
+    <circle cx="340" cy="220" r="32"/>
+    <path d="M344 248L352 248L350 240"/>
+    <path d="M338 300H366M343 307H361M348 314H356"/>
+    <!-- オペアンプの増幅回路 -->
+    <path d="M0 400H240M240 370V470L326 420ZM326 420H380V400H640M240 440H200V520H260l5-9 10 18 10-18 10 18 10-18 10 18 5-9H380V420"/>
+    <path d="M248 400H260M254 394V406M248 440H260"/>
+    <!-- 抵抗を通してGNDへ -->
+    <path d="M60 400V420l-9 5 18 10-18 10 18 10-18 10 18 10-9 5V510M46 510H74M51 517H69M56 524H64"/>
+    <!-- コンデンサを通してGNDへ -->
+    <path d="M580 400V460M564 460H596M564 470H596M580 470V520M566 520H594M571 527H589M576 534H584"/>
+    <!-- IC -->
+    <path d="M556 180H616V320H556ZM500 210H556M556 250H440V290H424M556 290H530V350H424"/>
+    <circle cx="420" cy="290" r="4"/><circle cx="420" cy="350" r="4"/>
+  </g>
+
+  <!-- 配線のつなぎ目 -->
+  <g fill="#2fce6c">
+    <circle cx="120" cy="80" r="4.5"/><circle cx="352" cy="80" r="4.5"/><circle cx="500" cy="80" r="4.5"/>
+    <circle cx="120" cy="260" r="4.5"/><circle cx="500" cy="210" r="4.5"/><circle cx="60" cy="400" r="4.5"/>
+    <circle cx="500" cy="400" r="4.5"/><circle cx="580" cy="400" r="4.5"/><circle cx="380" cy="420" r="4.5"/>
+  </g>
+
+  <!-- 部品番号 -->
+  <g fill="#1b8a46" font-family="Consolas, monospace" font-size="13">
+    <text x="222" y="62">R1</text><text x="396" y="56">C1</text><text x="138" y="196">R2</text>
+    <text x="142" y="538">D1</text><text x="522" y="148">D2</text><text x="378" y="212">Q1</text>
+    <text x="278" y="382">U1</text><text x="280" y="504">R3</text><text x="78" y="456">R4</text>
+    <text x="602" y="470">C2</text><text x="578" y="172">U2</text>
+  </g>
+</svg>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ニキシー管時計 | れらっちょま</title>
+  <meta name="description" content="ニキシー管IN-14を6本使う時計の、駆動基板の設計記録です。">
+  <meta name="theme-color" content="#040806">
+  <!-- SNSにリンクを貼ったときに出る題名・説明・画像 -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="ニキシー管時計 | れらっちょま">
+  <meta property="og:description" content="ニキシー管IN-14を6本使う時計の、駆動基板の設計記録です。">
+  <meta property="og:url" content="https://rerachoma.github.io/works/nixie.html">
+  <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="work-page">
+  <a class="skip" href="#top">本文へ移動</a>
+
+  <header class="site-header">
+    <a class="logo" href="../index.html">れらっちょま</a>
+    <nav><a href="../index.html#works">← 作品一覧へ</a></nav>
+    <div class="clock-dock">
+      <div class="nixie-clock" aria-label="現在時刻">
+        <span class="tube"><span class="digit" id="h1">0</span></span>
+        <span class="tube"><span class="digit" id="h2">0</span></span>
+        <span class="colon"></span>
+        <span class="tube"><span class="digit" id="m1">0</span></span>
+        <span class="tube"><span class="digit" id="m2">0</span></span>
+        <span class="colon"></span>
+        <span class="tube"><span class="digit" id="s1">0</span></span>
+        <span class="tube"><span class="digit" id="s2">0</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <section>
+      <h1 class="work-title">ニキシー管時計</h1>
+      <p class="tags"><span>KiCad</span><span>IN-14</span><span>170 V</span><span>設計中</span></p>
+      <figure class="plate-figure">
+        <img src="../images/nixie-board.webp" width="1500" height="737" alt="ニキシー管の基板を斜めから見た3D画像">
+        <figcaption>管を載せる上段の基板（KiCadの3D画像）</figcaption>
+      </figure>
+      <p>ロシア製のニキシー管IN-14を6本使い、時・分・秒を表示する時計です。管を載せる上段と、電源やマイコンをつなぐ下段の2段に分けて設計しています。今は上段の配線が終わったところです。</p>
+    </section>
+
+    <section>
+      <h2>仕組み</h2>
+      <ol class="flow">
+        <li class="panel"><h3>1. 信号を受け取る</h3><p>下段の基板から、どの数字を光らせるかを3.3 Vの信号で受け取ります。</p></li>
+        <li class="panel"><h3>2. 12 Vに上げる</h3><p>ドライバICに合わせて、CD40109Bで信号を3.3 Vから12 Vに変換します。</p></li>
+        <li class="panel"><h3>3. 数字を選ぶ</h3><p>HV5622を3個つないで、1個で管2本を受け持ちます。選ばれた数字の電極だけに電流が流れて光ります。</p></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>設計データ</h2>
+      <div class="panel">
+        <table class="spec">
+          <tr><th scope="row">ニキシー管</th><td>IN-14 × 6本</td></tr>
+          <tr><th scope="row">管の電源</th><td>170 V</td></tr>
+          <tr><th scope="row">電流を決める抵抗</th><td>管1本につき10 kΩ</td></tr>
+          <tr><th scope="row">高電圧ドライバ</th><td>HV5622PG × 3個</td></tr>
+          <tr><th scope="row">信号の変換</th><td>CD40109BPW（3.3 V → 12 V）</td></tr>
+          <tr><th scope="row">基板</th><td>150.5 × 46.8 mm、2層</td></tr>
+          <tr><th scope="row">設計ソフト</th><td>KiCad 10</td></tr>
+        </table>
+      </div>
+      <figure class="plate-figure">
+        <img src="../images/nixie-flat.webp" width="1159" height="381" loading="lazy" alt="基板を真上から見た画像。丸い部分にニキシー管が載る">
+        <figcaption>真上から見た基板。丸い部分にニキシー管が載ります</figcaption>
+      </figure>
+    </section>
+
+    <!-- 工夫した点や苦労した点を書いたら、この行と下の終わりの記号を消すと表示される
+    <section>
+      <h2>工夫した点・苦労した点</h2>
+      <p>ここに書く。</p>
+    </section>
+    -->
+
+    <p class="back"><a href="../index.html#works">← 作品一覧へ戻る</a></p>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 れらっちょま</p>
+  </footer>
+
+  <script src="../script.js"></script>
+</body>
+</html>

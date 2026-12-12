@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>れらっちょま | 電子工作ポートフォリオ</title>
+  <meta name="description" content="れらっちょまの電子工作ポートフォリオ。ニキシー管時計や電源回路など、設計して作ったものをまとめています。">
+  <meta name="theme-color" content="#040806">
+  <!-- SNSにリンクを貼ったときに出る題名・説明・画像 -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="れらっちょま | 電子工作ポートフォリオ">
+  <meta property="og:description" content="ニキシー管時計や電源回路など、設計して作ったものをまとめています。">
+  <meta property="og:url" content="https://rerachoma.github.io/">
+  <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#works">本文へ移動</a>
+
+  <!-- ===== 上部のメニュー ===== -->
+  <header class="site-header">
+    <a class="logo" href="#">れらっちょま</a>
+    <nav>
+      <a href="#works">作品</a>
+      <a href="#wip">製作中</a>
+      <a href="#log">記録</a>
+      <a href="#skills">スキル</a>
+      <a href="#about">自己紹介</a>
+      <a href="#contact">連絡先</a>
+    </nav>
+    <!-- 小さくなった時計が収まる場所（中身は空。時計は script.js がここへ動かす） -->
+    <div class="clock-dock" aria-hidden="true"></div>
+  </header>
+
+  <!-- ===== 最初に見える部分 ===== -->
+  <section class="hero">
+    <!-- ニキシー管風の時計。数字は script.js が1秒ごとに書き換える -->
+    <div class="clock-stage">
+      <div class="nixie-clock" aria-label="現在時刻">
+        <span class="tube"><span class="digit" id="h1">0</span></span>
+        <span class="tube"><span class="digit" id="h2">0</span></span>
+        <span class="colon"></span>
+        <span class="tube"><span class="digit" id="m1">0</span></span>
+        <span class="tube"><span class="digit" id="m2">0</span></span>
+        <span class="colon"></span>
+        <span class="tube"><span class="digit" id="s1">0</span></span>
+        <span class="tube"><span class="digit" id="s2">0</span></span>
+      </div>
+    </div>
+    <h1>れらっち<span class="loose">ょ</span>ま</h1>
+    <p>電子工作と回路設計をしている大学生です。<br>作ったものをまとめています。</p>
+  </section>
+
+  <main>
+
+    <!-- ===== 作品一覧 ===== -->
+    <!-- 作品を増やすときは <article class="card"> … </article> をコピーして中身を書き換える -->
+    <section id="works">
+      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">1</span></span></span>作品</h2>
+      <div class="cards">
+
+        <article class="card">
+          <img src="images/nixie-board.webp" width="1500" height="737" alt="ニキシー管6本を載せる基板の3D画像" class="fit">
+          <div class="card-body">
+            <h3><a href="works/nixie.html">ニキシー管時計</a></h3>
+            <p class="tags"><span>KiCad</span><span>IN-14</span><span>170 V</span></p>
+            <p>ニキシー管6本を動かす基板を設計中。3.3 Vの信号で、170 Vがかかる管の数字を切り替えます。</p>
+            <p class="more" aria-hidden="true">詳しく見る →</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <img src="images/boost-wave.svg" width="800" height="460" alt="5 Vの入力から約10 Vの出力が立ち上がるシミュレーション波形" class="fit">
+          <div class="card-body">
+            <h3><a href="works/boost.html">昇圧回路（5 V → 10 V）</a></h3>
+            <p class="tags"><span>LTspice</span><span>電源回路</span></p>
+            <p>コイルに貯めたエネルギーで電圧を上げる回路。LTspiceで、約10.0 Vの出力を確認しました。</p>
+            <p class="more" aria-hidden="true">詳しく見る →</p>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ===== 今作っているもの ===== -->
+    <!-- 工程が終わったら、その <li> に class="done" を付ける。
+         終わった工程の割合が、自動でニキシー管と棒に表示される -->
+    <section id="wip">
+      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">2</span></span></span>今作っているもの</h2>
+      <article class="panel">
+        <h3>ニキシー管時計</h3>
+        <div class="progress"></div>
+        <ol class="steps">
+          <li class="done">回路図</li>
+          <li class="done">上段の基板の配線</li>
+          <li>下段の基板</li>
+          <li>部品の実装</li>
+          <li>プログラム</li>
+          <li>組み立て</li>
+        </ol>
+        <p>管を載せる上段の基板は配線まで終わりました。次は、電源やマイコンをつなぐ下段の基板です。</p>
+      </article>
+    </section>
+
+    <!-- ===== 製作記録 ===== -->
+    <!-- 新しい記録を上に足していく。<li> … </li> をコピーして書き換える -->
+    <section id="log">
+      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">3</span></span></span>製作記録</h2>
+      <ol class="log">
+        <li class="panel">
+          <time datetime="2026-12-12">2026.12.12</time>
+          <h3>ニキシー管基板の配線が完了</h3>
+          <p>KiCadのチェックで、エラー0、未配線0になりました。</p>
+        </li>
+        <li class="panel">
+          <time datetime="2026-12-12">2026.12.12</time>
+          <h3>このサイトを作り始めた</h3>
+          <p>ニキシー管と回路図をテーマに、自分の作品をまとめる場所を作りました。</p>
+        </li>
+        <li class="panel">
+          <time datetime="2026-10-04">2026.10.04</time>
+          <h3>昇圧回路をシミュレーション</h3>
+          <p>LTspiceで、5 Vから約10.0 Vを作れることを確認しました。</p>
+        </li>
+        <li class="panel">
+          <time datetime="2026-10-04">2026.10.04</time>
+          <h3>ニキシー管時計の基板設計を開始</h3>
+          <p>KiCadで、IN-14を6本使う時計の設計を始めました。</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ===== スキル ===== -->
+    <section id="skills">
+      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">4</span></span></span>スキル</h2>
+      <ul class="skills">
+        <li>Arduino / ESP32</li>
+        <li>KiCad</li>
+        <li>LTspice</li>
+        <li>Autodesk Fusion</li>
+        <li>Python</li>
+      </ul>
+    </section>
+
+    <!-- ===== 自己紹介 ===== -->
+    <section id="about">
+      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">5</span></span></span>自己紹介</h2>
+      <p>準備中です。</p>
+    </section>
+
+    <!-- ===== 連絡先 ===== -->
+    <section id="contact">
+      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">6</span></span></span>連絡先</h2>
+      <ul class="links">
+        <li><a href="https://github.com/Rerachoma">GitHub</a></li>
+        <li><a href="https://x.com/rera_choma">X</a></li>
+      </ul>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>&copy; 2026 れらっちょま</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
