@@ -8,13 +8,13 @@
 
 /* ===== 色やサイズの設定（ここを変えると全体の雰囲気が変わる） ===== */
 :root {
-  --bg: #040806;        /* 背景（回路図の地の色） */
-  --panel: #15181b;     /* 鋼板に取り付けた記事パネルの色 */
-  --text: #e6e8eb;      /* 文字 */
-  --read: #dde1e5;      /* 説明の文章 */
-  --muted: #9aa4ae;     /* 薄い文字（日付や図の説明など、補足だけに使う） */
-  --accent: #ff8a3d;    /* 強調色（ニキシー管のオレンジ） */
-  --neon: #ff2d8f;      /* 名前のネオンの色 */
+  --bg: #fbfcfb;        /* 背景（回路図の地の色） */
+  --panel: #ffffff;     /* 記事パネルの色 */
+  --text: #1d2226;      /* 文字 */
+  --read: #2b3238;      /* 説明の文章 */
+  --muted: #59636c;     /* 薄い文字（日付や図の説明など、補足だけに使う） */
+  --accent: #bf4a00;    /* 強調色（白い背景でも読めるように、濃いめのオレンジ） */
+  --neon: #e6177a;      /* 名前のネオンの色 */
   --clock-big: min(11vw, 22vh, 150px);   /* 開いたときの時計の大きさ */
   --header-height: 66px;                 /* 上のメニューの帯の高さ */
   --clock-small: 30px;                   /* 右上に収まったときの時計の大きさ */
@@ -25,7 +25,7 @@
 
 body {
   margin: 0;
-  background: url("images/circ-dot.png") top center / 852px 852px, var(--bg);   /* ドットの回路図を敷きつめる */
+  background: url("images/circ-dot.png?v=2") top center / 852px 852px, var(--bg);   /* ドットの回路図を敷きつめる */
   image-rendering: pixelated;      /* 小さいドット絵を、ぼかさずに拡大する */
   color: var(--text);
   font-family: "Hiragino Sans", "Meiryo", sans-serif;
@@ -42,18 +42,18 @@ h1, h2, h3, nav, .logo, .tags, .steps, .skills, .links, .log time, .more, .back,
 }
 h3 { font-size: 1.25rem; line-height: 1.5; }
 
-/* ===== 鋼鉄の板 =====
-   main 全体を、暗闇の中に浮かぶ1枚の鋼板にする */
+/* ===== 鋼の板 =====
+   main 全体を、1枚の明るい鋼板にする */
 main {
   position: relative;
   max-width: 1000px;
   margin: 0 auto 80px;
   padding: 8px 48px;
-  background: url("images/steel-dot.png") 0 0 / 256px 256px;   /* 鋼板のドット絵 */
+  background: url("images/steel-dot.png?v=2") 0 0 / 256px 256px;   /* 鋼板のドット絵 */
   box-shadow:
-    0 -4px 0 #9aa3aa, -4px 0 0 #7b848b,     /* 上と左の明るいふち */
-    4px 0 0 #2a2e32, 0 4px 0 #1d2023,       /* 右と下の暗いふち */
-    12px 16px 0 rgba(0,0,0,0.6);            /* 影 */
+    0 -4px 0 #ffffff, -4px 0 0 #f4f6f7,     /* 上と左の明るいふち */
+    4px 0 0 #aab2b8, 0 4px 0 #98a1a8,       /* 右と下の暗いふち */
+    12px 16px 0 rgba(40,60,50,0.14);            /* 影 */
 }
 
 /* 鋼板の四隅のリベット */
@@ -62,7 +62,7 @@ main::before {
   position: absolute;
   inset: 14px;
   pointer-events: none;
-  --rivet: conic-gradient(#c9ced2 25%, #3a3f43 0 50%, #7d8489 0 75%, #a7adb2 0);
+  --rivet: conic-gradient(#b9c0c5 25%, #727b82 0 50%, #959da3 0 75%, #d5dade 0);
   background:
     var(--rivet) top left     / 12px 12px no-repeat,
     var(--rivet) top right    / 12px 12px no-repeat,
@@ -82,8 +82,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 14px;
-  color: #e9ecef;
-  text-shadow: 3px 3px 0 #14171a;
+  color: var(--text);
 }
 
 /* 見出しの前の番号（小さなニキシー管を2本並べる。管の見た目は下の .tube と共通） */
@@ -123,8 +122,8 @@ h2 .nums .digit { animation: flicker-strong 5s steps(1) infinite; }
   align-items: center;
   gap: 28px;
   padding: 8px 24px;
-  background: #050807;
-  border-bottom: 4px solid #1d4a30;
+  background: #ffffff;
+  border-bottom: 4px solid #2f9e5f;
   z-index: 10;
 }
 
@@ -145,7 +144,7 @@ nav a.now { color: var(--accent); }   /* 今見ている項目 */
 
 /* キーボードで操作している人に、今どこを選んでいるかを見せる */
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.skip { position: fixed; left: 12px; top: -60px; z-index: 30; padding: 8px 16px; background: #000; }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 30; padding: 8px 16px; background: #fff; }
 .skip:focus { top: 12px; }
 
 /* ===== 最初に見える部分 ===== */
@@ -159,22 +158,19 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   padding: 40px 20px;
 }
 
-/* ドットのネオンサイン：白い文字を、ネオンの色で1ドット分ふちどる */
+/* ドットのネオンサイン：白い背景でも見えるように、文字をネオンの色にして薄い影を付ける */
 .hero h1 {
-  --glow:
-    0.045em 0 0 var(--neon), -0.045em 0 0 var(--neon),
-    0 0.045em 0 var(--neon), 0 -0.045em 0 var(--neon),
-    0.09em 0.09em 0 #6b0f3c;
+  --glow: 0.09em 0.09em 0 #ffc2dd;
   margin: 0 0 16px;
   font-size: 80px;
   line-height: 1.4;
   letter-spacing: 0.02em;
-  color: #fff0f7;
+  color: var(--neon);
   text-shadow: var(--glow);
 }
 @keyframes neon-loose {
-  0%, 60%, 63%, 66%, 72%, 100% { color: #fff0f7; text-shadow: var(--glow); }
-  61%, 62%, 67%, 71%           { color: #7a3a5a; text-shadow: none; }
+  0%, 60%, 63%, 66%, 72%, 100% { color: var(--neon); text-shadow: var(--glow); }
+  61%, 62%, 67%, 71%           { color: #e3b9cc; text-shadow: none; }
 }
 
 /* 紹介文の後ろだけ配線を隠して読みやすくする */
@@ -221,7 +217,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   font-size: 30px;          /* この値で管の大きさが決まる */
   min-height: 1.63em;
 }
-.nixie-date .dot { width: 0.12em; height: 0.12em; margin: 0 0.02em 0.2em; background: #ff9a4a; }
+.nixie-date .dot { width: 0.12em; height: 0.12em; margin: 0 0.02em 0.2em; background: #d95a08; }
 
 /* 時計の出発点（最初の画面の中央）と到着点（メニューの右端）。
    どちらも時計と同じ大きさの空き場所で、script.js がこの2つの間で時計を動かす */
@@ -309,7 +305,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   42%      { opacity: 0.82; }
   43%      { opacity: 1; }
   77%      { opacity: 1; }
-  77.5%    { opacity: 0.9; }
+  77.5%    { opacity: 0.8; }
   78%      { opacity: 1; }
 }
 
@@ -319,8 +315,8 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   height: 0.6em;
   margin-bottom: 0.45em;
   background:
-    linear-gradient(#ff9a4a, #ff9a4a) top    / 0.1em 0.1em no-repeat,
-    linear-gradient(#ff9a4a, #ff9a4a) bottom / 0.1em 0.1em no-repeat;
+    linear-gradient(#d95a08, #d95a08) top    / 0.1em 0.1em no-repeat,
+    linear-gradient(#d95a08, #d95a08) bottom / 0.1em 0.1em no-repeat;
   animation: blink 2s steps(1) infinite;        /* 1秒ごとに点滅 */
 }
 @keyframes blink {
@@ -341,9 +337,9 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .card, .panel, .skills li, .links a, .plate-figure, #about p, .work-page section > p:not(.tags) {
   background: var(--panel);
   box-shadow:
-    0 -4px 0 #4a5158, -4px 0 0 #363c42,     /* 上と左の明るいふち */
-    4px 0 0 #0a0c0e, 0 4px 0 #050607,       /* 右と下の暗いふち */
-    8px 12px 0 rgba(0,0,0,0.45);            /* 鋼板に落ちる影 */
+    0 -4px 0 #c9d0d5, -4px 0 0 #c9d0d5,     /* 上と左のふち */
+    4px 0 0 #9aa4ab, 0 4px 0 #9aa4ab,       /* 右と下の少し濃いふち */
+    8px 12px 0 rgba(40,60,50,0.14);         /* 板に落ちる影 */
 }
 
 .card {
@@ -354,7 +350,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 /* マウスを乗せると、ふちがオレンジに光る */
 .card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 -4px 0 var(--accent), -4px 0 0 var(--accent), 4px 0 0 var(--accent), 0 4px 0 var(--accent), 8px 16px 0 rgba(0,0,0,0.45);
+  box-shadow: 0 -4px 0 var(--accent), -4px 0 0 var(--accent), 4px 0 0 var(--accent), 0 4px 0 var(--accent), 8px 16px 0 rgba(40,60,50,0.14);
 }
 
 /* パネルの四隅のネジ */
@@ -363,7 +359,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   position: absolute;
   inset: 6px;
   pointer-events: none;
-  --screw: conic-gradient(#a7adb2 25%, #33383c 0 50%, #5d6368 0 75%, #7d8489 0);
+  --screw: conic-gradient(#b9c0c5 25%, #727b82 0 50%, #959da3 0 75%, #d5dade 0);
   background:
     var(--screw) top left     / 8px 8px no-repeat,
     var(--screw) top right    / 8px 8px no-repeat,
@@ -377,14 +373,14 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   height: auto;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  background: #23282c;  /* 写真がまだないときの灰色 */
+  background: #e3e7e9;  /* 写真がまだないときの灰色 */
 }
 /* 基板の画像や図は、切り取らずに全体を見せる（写真には付けない） */
 .card img.fit {
   aspect-ratio: 16 / 9;
   object-fit: contain;
   padding: 12px;
-  background: #0c1a13;
+  background: #f1f7f3;
 }
 
 /* 作品名のリンクをカード全体に広げて、どこを押しても詳細ページへ行けるようにする */
@@ -434,13 +430,13 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   flex: 1;
   height: 16px;
   margin-right: 4px;
-  background: #050607;
-  outline: 4px solid #363c42;
+  background: #e3e7e9;
+  outline: 4px solid #9aa4ab;
 }
 .progress .bar span {
   display: block;
   height: 100%;
-  background: repeating-linear-gradient(90deg, #ff8a3d 0 12px, #050607 12px 16px);   /* 目盛り */
+  background: repeating-linear-gradient(90deg, #f07a24 0 12px, #e3e7e9 12px 16px);   /* 目盛り */
 }
 
 /* 工程の一覧：終わった工程のランプがオレンジに点く */
@@ -460,7 +456,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   width: 10px;
   height: 10px;
   margin-right: 8px;
-  background: #363c42;
+  background: #c3cacf;
 }
 .steps li.done { color: var(--text); }
 .steps li.done::before { background: var(--accent); }
@@ -480,12 +476,12 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   border: 0;
   border-radius: 0;
   background: var(--accent);
-  color: #14171a;
+  color: #ffffff;
   font: 16px "Dot", "Meiryo", monospace;
-  box-shadow: 0 4px 0 #8a3200;
+  box-shadow: 0 4px 0 #7a2c00;
   cursor: pointer;
 }
-.more-log:hover { background: #ffb070; }
+.more-log:hover { background: #d95a08; }
 .more-log:active { transform: translateY(4px); box-shadow: none; }
 .more-log:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
@@ -525,20 +521,19 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   padding: 10px 28px;
   text-decoration: none;
 }
-.links a:hover { background: #3a2212; }
+.links a:hover { background: #fff1e6; }
 
 /* ===== 作品の詳細ページ（works フォルダの中） ===== */
 .work-page main { margin-top: 40px; }
 .work-page section { padding: 28px 0; }
-.work-title { margin: 0 0 12px; font-size: 32px; line-height: 1.4; text-shadow: 3px 3px 0 #14171a; }
-.work-page section > .tags span { background: #15181b; }
+.work-title { margin: 0 0 12px; font-size: 32px; line-height: 1.4; }
+.work-page section > .tags span { background: #fff; }
 .back { margin: 8px 0 36px; }
-.back a { color: #ffb27d; }
 
 .plate-figure {
   margin: 24px 0;
   padding: 16px;
-  background: #0c1a13;
+  background: #f1f7f3;
 }
 .plate-figure img, .plate-figure svg { display: block; width: 100%; height: auto; image-rendering: auto; }   /* 実物の写真や図はドットにしない */
 .plate-figure.paper img { background: #f5f4ef; }
@@ -552,7 +547,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .flow .panel { margin: 0; }
 
 .spec { width: 100%; border-collapse: collapse; }
-.spec th, .spec td { padding: 8px 4px; text-align: left; vertical-align: top; border-bottom: 1px solid #2a2f33; }
+.spec th, .spec td { padding: 8px 4px; text-align: left; vertical-align: top; border-bottom: 1px solid #dde2e5; }
 .spec tr:last-child > * { border-bottom: 0; }
 .spec th { width: 40%; color: var(--muted); font-weight: normal; }
 
@@ -577,21 +572,21 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   flex: 1;
   min-width: 0;
   padding: 0 12px;
-  background: #050607;
+  background: #fff;
   color: var(--text);
-  outline: 2px solid #4a5158;
+  outline: 2px solid #8a949b;
 }
 .quiz input::placeholder { color: var(--muted); }
 .quiz input:focus { outline-color: var(--accent); }
 .quiz button {
   padding: 0 20px;
   background: var(--accent);
-  color: #14171a;
+  color: #ffffff;
   font-family: "Dot", "Meiryo", monospace;
-  box-shadow: 0 4px 0 #8a3200;
+  box-shadow: 0 4px 0 #7a2c00;
   cursor: pointer;
 }
-.quiz button:hover { background: #ffb070; }
+.quiz button:hover { background: #d95a08; }
 .quiz button:active { transform: translateY(4px); box-shadow: none; }   /* 押し込む */
 .quiz button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 /* 押すと答えが開くボタン */
@@ -600,19 +595,19 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   width: fit-content;
   padding: 6px 20px;
   background: var(--accent);
-  color: #14171a;
+  color: #ffffff;
   font-family: "Dot", "Meiryo", monospace;
-  box-shadow: 0 4px 0 #8a3200;
+  box-shadow: 0 4px 0 #7a2c00;
   list-style: none;
   cursor: pointer;
 }
 .reveal summary::-webkit-details-marker { display: none; }
-.reveal summary:hover { background: #ffb070; }
-.reveal p { margin: 16px 0 0; color: #6fe0a0; }
+.reveal summary:hover { background: #d95a08; }
+.reveal p { margin: 16px 0 0; color: #14733f; }
 .quiz .result { flex-basis: 100%; min-height: 1.9em; margin: 0; }
-.quiz.wrong .result { color: #ff9c9c; }
-.solved .result { color: #6fe0a0; }
-.puzzles .solved { box-shadow: 0 -4px 0 #35b46e, -4px 0 0 #35b46e, 4px 0 0 #35b46e, 0 4px 0 #35b46e, 8px 12px 0 rgba(0,0,0,0.45); }   /* 正解すると枠が緑に光る */
+.quiz.wrong .result { color: #c02626; }
+.solved .result { color: #14733f; }
+.puzzles .solved { box-shadow: 0 -4px 0 #35b46e, -4px 0 0 #35b46e, 4px 0 0 #35b46e, 0 4px 0 #35b46e, 8px 12px 0 rgba(40,60,50,0.14); }   /* 正解すると枠が緑に光る */
 .work-page section > p.score { font-family: "Dot", "Meiryo", monospace; font-size: 1.25rem; color: var(--accent); }
 .work-page section > p.score[hidden] { display: none; }
 
@@ -630,10 +625,10 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   animation: power-on 1.2s linear backwards;
 }
 @keyframes power-on {
-  0%, 25% { opacity: 0.94; }
+  0%, 25% { opacity: 0.85; }
   27%     { opacity: 0.45; }   /* 1回目 */
-  35%     { opacity: 0.9; }
-  50%     { opacity: 0.9; }
+  35%     { opacity: 0.8; }
+  50%     { opacity: 0.8; }
   52%     { opacity: 0.3; }    /* 2回目 */
   60%     { opacity: 0.7; }
   100%    { opacity: 0; }      /* ふわっと明るくなる */
@@ -664,7 +659,7 @@ footer {
 @media (max-width: 600px) {
   .hero h1 { font-size: min(48px, 12.5vw); }
   .hero p { padding: 4px 0; }
-  h2, .work-title { font-size: 24px; text-shadow: 2px 2px 0 #14171a; }
+  h2, .work-title { font-size: 24px; }
   :root { --clock-small: 22px; --header-height: 78px; }   /* 狭い画面では、右上の時計をさらに小さくする */
   .site-header { padding: 6px 14px; column-gap: 10px; }
   .updated { gap: 5px; }
