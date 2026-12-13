@@ -640,8 +640,9 @@ footer {
   text-align: center;
   color: var(--muted);
   font-size: 0.85rem;
-  padding: 32px;
+  padding: 32px 16px;
 }
+footer span { display: inline-block; }   /* 狭い画面では、この区切りで改行する */
 
 /* ===== 少し狭い画面：メニューを2段目に回す ===== */
 @media (max-width: 860px) {
