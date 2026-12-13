@@ -245,7 +245,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   font-size: 1.08em;
   width: 0.9em;
   height: 1.5em;
-  background: linear-gradient(0deg, #4a3a2e 0 0.15em, #2a1c12 0);   /* 下の台座と、管のふち */
+  background: linear-gradient(0deg, #8d6b52 0 0.15em, #8a5a3c 0);   /* 下の台座と、管のふち */
   clip-path: polygon(
     0.24em 0, calc(100% - 0.24em) 0, calc(100% - 0.24em) 0.06em, calc(100% - 0.12em) 0.06em,
     calc(100% - 0.12em) 0.12em, calc(100% - 0.06em) 0.12em, calc(100% - 0.06em) 0.24em, 100% 0.24em,
@@ -260,7 +260,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   content: "";
   position: absolute;
   inset: 0.06em 0.06em 0.15em;
-  background: conic-gradient(#1c120b 25%, #150d08 0 50%, #1c120b 0 75%, #150d08 0) 0 0 / 0.12em 0.12em;
+  background: conic-gradient(#744628 25%, #6a3e22 0 50%, #744628 0 75%, #6a3e22 0) 0 0 / 0.12em 0.12em;
   clip-path: inherit;
 }
 
@@ -272,7 +272,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   top: 0.24em;
   width: 0.05em;
   height: 0.3em;
-  background: #a89888;
+  background: #ecd6c0;
 }
 
 /* 光っている数字 */
@@ -283,11 +283,11 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   display: grid;
   place-items: center;
   font-size: 1.15em;
-  color: #ffd9a0;
+  color: #fff0cf;
   text-shadow:              /* オレンジのふちどりと、右下の影 */
-    0.04em 0 0 #ff7a1a, -0.04em 0 0 #ff7a1a,
-    0 0.04em 0 #ff7a1a, 0 -0.04em 0 #ff7a1a,
-    0.08em 0.08em 0 #8a3200;
+    0.04em 0 0 #ff8c2e, -0.04em 0 0 #ff8c2e,
+    0 0.04em 0 #ff8c2e, 0 -0.04em 0 #ff8c2e,
+    0.08em 0.08em 0 #4a1e08;
   animation: flicker 7s infinite;    /* ときどきかすかにちらつく */
 }
 
