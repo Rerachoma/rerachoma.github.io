@@ -24,14 +24,12 @@ function updateClock() {
 }
 
 // ===== 進み具合の表示を作る =====
-// 工程の一覧（.steps）のうち、class="done" が付いた割合から、ニキシー管と棒を作る
+// 工程の一覧（.steps）のうち、class="done" が付いた割合から、数字と棒を作る
 document.querySelectorAll(".progress").forEach(function (box) {
   const steps = box.parentElement.querySelectorAll(".steps li");
   const done  = box.parentElement.querySelectorAll(".steps li.done");
   const percent = steps.length ? Math.round(done.length / steps.length * 100) : 0;
-  const digits = String(percent).padStart(2, "0").split("");     // 例: 5 → "0" と "5"
-  const tubes = digits.map(d => `<span class="tube"><span class="digit">${d}</span></span>`).join("");
-  box.innerHTML = `<span class="percent">${tubes}<small>%</small></span>
+  box.innerHTML = `<span class="percent">${percent}<small>%</small></span>
                    <span class="bar"><span style="width: ${percent}%"></span></span>`;
 });
 

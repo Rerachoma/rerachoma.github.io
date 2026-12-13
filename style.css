@@ -96,7 +96,6 @@ h2 .nums {
 /* 見出しの番号は、接触の悪い古い管のように、ときどきカチカチと点滅させる。
    5s を小さくすると回数が増える。steps(1) は、なめらかに変えずにカチッと切り替える指定 */
 h2 .nums .digit { animation: flicker-strong 5s steps(1) infinite; }
-.percent .digit { animation: none; }
 @keyframes flicker-strong {
   0%, 100% { opacity: 1; }
   30%      { opacity: 1; }
@@ -417,14 +416,11 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   margin: 12px 0;
 }
 .progress .percent {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  font-size: 30px;        /* 管の大きさ */
+  font-size: 32px;        /* 数字の大きさ */
   color: var(--accent);
   line-height: 1;
 }
-.progress .percent small { font-size: 0.6em; margin-left: 4px; }
+.progress .percent small { font-size: 0.6em; margin-left: 2px; }
 /* 進んだ分だけ目盛りが点くゲージ */
 .progress .bar {
   flex: 1;
