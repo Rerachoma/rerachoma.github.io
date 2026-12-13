@@ -15,9 +15,8 @@
   --muted: #59636c;     /* 薄い文字（日付や図の説明など、補足だけに使う） */
   --accent: #bf4a00;    /* 強調色（白い背景でも読めるように、濃いめのオレンジ） */
   --neon: #e6177a;      /* 名前のネオンの色 */
-  --clock-big: min(11vw, 22vh, 150px);   /* 開いたときの時計の大きさ */
   --header-height: 66px;                 /* 上のメニューの帯の高さ */
-  --clock-small: 30px;                   /* 右上に収まったときの時計の大きさ */
+  --clock-small: 30px;                   /* 右上の時計の大きさ */
 }
 
 /* ===== 全体 ===== */
@@ -167,7 +166,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ===== 最初に見える部分 ===== */
 .hero {
-  min-height: calc(100vh - 130px);   /* 最初の画面いっぱいに広げ、下に鋼板の頭だけ見せる */
+  min-height: 300px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -200,29 +199,19 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 .hero p { color: var(--read); }
 
-/* 時計が右上に収まった後は、空いた場所の分だけ名前と紹介文を上げて中央に置く */
-.hero h1, .hero p { transition: transform 0.6s ease; }
-.hero.docked h1, .hero.docked p {
-  transform: translateY(calc((var(--clock-big) * 1.63 + 40px) / -2));
-}
-
-/* 一度作品まで見た後は、時計のあった場所を詰めてトップを低くする */
-.hero.compact { min-height: 300px; }
-.hero.compact .clock-stage { height: 0; margin-bottom: 0; }
-.hero.compact h1, .hero.compact p { transform: none; }
-.hero.smooth, .hero.smooth .clock-stage {
-  transition: min-height 0.6s ease, height 0.6s ease, margin-bottom 0.6s ease;
-}
-
 /* ===== ニキシー管 =====
    管の大きさは、親要素の font-size で決まる（大きさは em で書いてある）。
-   時計は .nixie-clock、見出しは h2 .nums の font-size を変えると拡大・縮小できる。 */
+   時計は上の --clock-small、見出しは h2 .nums の font-size を変えると拡大・縮小できる。 */
 
 .nixie-clock {
   display: flex;
   justify-content: center;
   align-items: flex-end;
   gap: 0.11em;
+  flex: none;
+  width: 6.9em;
+  height: 1.63em;
+  font-size: var(--clock-small);
 }
 
 /* 記事のページの右上に出す更新日（8本の管） */
@@ -236,25 +225,6 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   min-height: 1.63em;
 }
 .nixie-date .dot { width: 0.12em; height: 0.12em; margin: 0 0.02em 0.2em; background: #d95a08; }
-
-/* 時計の出発点（最初の画面の中央）と到着点（メニューの右端）。
-   どちらも時計と同じ大きさの空き場所で、script.js がこの2つの間で時計を動かす */
-.clock-stage, .clock-dock {
-  flex: none;
-  width: 6.9em;
-  height: 1.63em;
-}
-.clock-stage { font-size: var(--clock-big); margin-bottom: 40px; }
-.clock-dock  { font-size: var(--clock-small); }
-
-/* script.js が動いているときは、画面に固定して位置と大きさを指定する */
-.nixie-clock.moving {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 20;             /* メニューより手前 */
-  pointer-events: none;    /* 時計がリンクのクリックを邪魔しないようにする */
-}
 
 /* ガラス管1本分。clip-path で、上の角を階段状に切ってドット絵の丸みにする */
 .tube {
@@ -701,7 +671,7 @@ footer span { display: inline-block; }   /* 狭い画面では、この区切り
   .hero h1 { font-size: min(48px, 12.5vw); }
   .hero p { padding: 4px 0; }
   h2, .work-title { font-size: 24px; }
-  :root { --clock-small: 22px; --header-height: 78px; }   /* 狭い画面では、右上の時計をさらに小さくする */
+  :root { --clock-small: 22px; --header-height: 78px; }   /* 狭い画面では、右上の時計を小さくする */
   .site-header { padding: 6px 14px; column-gap: 10px; }
   .updated { gap: 5px; }
   .updated small { font-size: 11px; }

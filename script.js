@@ -56,78 +56,7 @@ document.querySelectorAll(".nixie-clock .digit, .nixie-date .digit").forEach(fun
 });
 
 // ここから下の { } の中は、トップページだけで動かす
-if (document.querySelector(".clock-stage")) {
-  // ===== スクロールに合わせて時計を右上へ動かす =====
-  // 一番上では大きく中央に、下へスクロールするほど小さくなりながら右上へ寄り、
-  // 右上に着いたらそのまま固定される（一番上に戻っても右上のまま。ページを開き直すと大きく戻る）
-  const clock = document.querySelector(".nixie-clock");
-  const stage = document.querySelector(".clock-stage");   // 出発点（中央）
-  const dock  = document.querySelector(".clock-dock");    // 到着点（右上）
-  let from, to;
-  const hero = document.querySelector(".hero");
-  let docked = false;      // 一度でも右上に着いたら true になる
-
-  // 出発点と到着点の、位置と文字の大きさを測る
-  function measure() {
-    const a = stage.getBoundingClientRect();
-    const b = dock.getBoundingClientRect();
-    from = { x: a.left, y: a.top + window.scrollY, size: parseFloat(getComputedStyle(stage).fontSize) };
-    to   = { x: b.left, y: b.top,                  size: parseFloat(getComputedStyle(dock).fontSize) };
-    moveClock();
-  }
-
-  function moveClock() {
-    // p は進み具合。0 = 中央で大きい、1 = 右上で小さい
-    let p = Math.min(Math.max(window.scrollY / (from.y - to.y), 0), 1);
-    if (p === 1 && !docked) {
-      docked = true;
-      hero.classList.add("docked");   // 名前を、時計が抜けた場所の中央へ動かす
-    }
-    if (docked) p = 1;     // 着いた後は、上に戻っても右上のまま
-    const mix = (a, b) => a + (b - a) * p;     // a から b までの、p の割合だけ進んだ値
-
-    clock.style.fontSize = mix(from.size, to.size) + "px";
-    clock.style.transform = `translate(${mix(from.x, to.x)}px, ${mix(from.y, to.y)}px)`;
-  }
-
-  clock.classList.add("moving");
-  measure();
-
-  // ===== 時計が右上に着いた後、トップの高さを縮める =====
-  // スクロール中に高さを変えると引っかかるので、必ずスクロールが止まってから縮める
-  const plate = document.querySelector("main");
-  const header = document.querySelector(".site-header");
-  let lastY = window.scrollY;
-  let goingUp = false;
-  let stopTimer;
-
-  function shrinkHero() {
-    if (!docked || hero.classList.contains("compact")) return;
-
-    if (hero.getBoundingClientRect().bottom <= header.offsetHeight) {
-      // トップが画面の外にあるとき：見えないうちに縮め、読んでいる場所がずれないように戻す
-      const before = plate.getBoundingClientRect().top;
-      hero.classList.add("compact");
-      window.scrollBy({ top: plate.getBoundingClientRect().top - before, behavior: "instant" });
-    } else if (goingUp) {
-      // トップが見えているとき：上に戻って止まったら、なめらかに縮める
-      document.documentElement.style.overflowAnchor = "none";   // 縮む間、ブラウザに位置を補正させない
-      hero.classList.add("smooth", "compact");
-      setTimeout(() => { document.documentElement.style.overflowAnchor = ""; }, 700);
-    }
-  }
-
-  window.addEventListener("scroll", function () {
-    goingUp = window.scrollY < lastY;
-    lastY = window.scrollY;
-    clearTimeout(stopTimer);
-    stopTimer = setTimeout(shrinkHero, 250);   // 0.25秒スクロールがなければ、止まったとみなす
-  }, { passive: true });
-
-  window.addEventListener("scroll", moveClock, { passive: true });
-  window.addEventListener("resize", measure);
-  window.addEventListener("load", measure);    // 文字や画像を読み込んだ後にもう一度測る
-
+if (document.querySelector(".home")) {
   // ===== 今見ている項目を、上のメニューで光らせる =====
   const links = document.querySelectorAll("nav a");
   const sections = [...links].map(a => document.querySelector(a.hash));
