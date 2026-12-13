@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="images/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=3325791a">
+  <link rel="stylesheet" href="style.css?v=5deb4ac6">
   <!-- 作品のページから戻ってきたときは、点灯の演出をくり返さない -->
   <script>
     if (document.referrer.startsWith(location.origin + "/")) document.documentElement.classList.add("already-on");
@@ -63,7 +63,11 @@
     <!-- ===== 作品一覧 ===== -->
     <!-- 作品を増やすときは <article class="card"> … </article> をコピーして中身を書き換える -->
     <section id="works">
-      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">1</span></span></span>作品</h2>
+      <div class="section-head">
+        <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">1</span></span></span>作品</h2>
+        <a class="see-all" href="works/works-list.html">詳しく見る →</a>
+      </div>
+      <!-- カードを増やしたら、一覧のページ（works/works-list.html）にも同じカードを足す -->
       <div class="cards">
 
         <article class="card">
@@ -139,7 +143,11 @@
 
     <!-- ===== その他 ===== -->
     <section id="others">
-      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">4</span></span></span>その他</h2>
+      <div class="section-head">
+        <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">4</span></span></span>その他</h2>
+        <a class="see-all" href="works/others-list.html">詳しく見る →</a>
+      </div>
+      <!-- カードを増やしたら、一覧のページ（works/others-list.html）にも同じカードを足す -->
       <div class="cards">
 
         <article class="card">

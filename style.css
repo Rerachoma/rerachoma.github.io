@@ -85,6 +85,25 @@ h2 {
   color: var(--text);
 }
 
+/* 見出しと、その右の「詳しく見る」ボタン */
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 24px; }
+.section-head h2 { margin: 0; white-space: nowrap; }
+.see-all {
+  flex: none;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: #ffffff;
+  font: 16px "Dot", "Meiryo", monospace;
+  text-decoration: none;
+  box-shadow: 0 4px 0 #7a2c00;
+}
+@media (max-width: 380px) {              /* 細いスマホでは、見出しと1行に収まるように小さくする */
+  .section-head h2 { font-size: 28px; gap: 10px; }
+  .see-all { padding: 8px 8px; font-size: 14px; }
+}
+.see-all:active { transform: translateY(4px); box-shadow: none; }
+.see-all:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
 /* 見出しの前の番号（小さなニキシー管を2本並べる。管の見た目は下の .tube と共通） */
 h2 .nums {
   display: inline-flex;
@@ -341,6 +360,15 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .cards.dragging { cursor: grabbing; user-select: none; }
 .cards.dragging a { pointer-events: none; }
 
+/* 一覧のページ：流さずに、画面幅に合わせて並べる */
+.card-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 28px 24px;
+  margin-top: 28px;
+}
+.card-list .card:only-child { max-width: 440px; }
+
 /* 記事の板に共通の見た目：4px のドットで立体的なふちを付ける */
 .card, .panel, .skills li, .links a, .plate-figure, #about p, .work-page section > p:not(.tags) {
   background: var(--panel);
@@ -356,9 +384,12 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 
 /* マウスを乗せると、ふちがオレンジに光る */
-.card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 -4px 0 var(--accent), -4px 0 0 var(--accent), 4px 0 0 var(--accent), 0 4px 0 var(--accent), 8px 16px 0 rgba(40,60,50,0.14);
+@media (hover: hover) {                /* スマホでは、触った後に光ったままになるので付けない */
+  .see-all:hover { background: #d95a08; }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 -4px 0 var(--accent), -4px 0 0 var(--accent), 4px 0 0 var(--accent), 0 4px 0 var(--accent), 8px 16px 0 rgba(40,60,50,0.14);
+  }
 }
 
 /* パネルの四隅のネジ */
