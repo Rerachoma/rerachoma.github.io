@@ -168,6 +168,68 @@ if (oldLogs.length) {
   document.querySelector(".log").after(button);
 }
 
+// ===== カードを横に並べて、終わりなくスクロールできるようにする =====
+// 同じカードの列を左右にも置いておき、動きが止まるたびに、見た目を変えずに真ん中の列へ戻す。
+// HTML にカードを増やすだけで、自動で列に加わる
+const SETS = 7, MIDDLE = 3;            // 列の数と、真ん中の列の番号（本物のカードはここ）
+document.querySelectorAll(".cards").forEach(function (box) {
+  const cards = [...box.children];
+  if (cards.length < 2) return;
+
+  function copies() {
+    return cards.map(function (card) {
+      const copy = card.cloneNode(true);
+      copy.setAttribute("aria-hidden", "true");                       // 読み上げでは本物だけを読む
+      copy.querySelectorAll("a").forEach(a => a.tabIndex = -1);
+      return copy;
+    });
+  }
+  for (let i = 0; i < MIDDLE; i++) {
+    box.prepend(...copies());
+    box.append(...copies());
+  }
+
+  const step = () => box.children[1].offsetLeft - box.children[0].offsetLeft;   // カード1枚分の長さ
+  const now  = () => Math.round(box.scrollLeft / step());                       // 左端のカードの番号
+  const jump = n => box.scrollTo({ left: n * step(), behavior: "instant" });
+  function toMiddle() {
+    const n = now(), m = MIDDLE * cards.length + n % cards.length;
+    if (n !== m) jump(m);
+    return m;
+  }
+  jump(MIDDLE * cards.length);
+
+  let timer, touching = false, width = box.clientWidth, index = now();
+  function settle() {
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (!touching) index = toMiddle(); }, 180);
+  }
+  box.addEventListener("scroll", settle);
+  box.addEventListener("touchstart", () => touching = true, { passive: true });
+  ["touchend", "touchcancel"].forEach(t => box.addEventListener(t, function () { touching = false; settle(); }));
+  new ResizeObserver(function () {     // 画面の幅が変わったら、同じカードの位置に合わせ直す
+    if (box.clientWidth !== width) { width = box.clientWidth; jump(index); }
+  }).observe(box);
+
+  // 左右のボタン
+  const nav = document.createElement("div");
+  nav.className = "card-nav";
+  [["←", "前のカード", -1], ["→", "次のカード", 1]].forEach(function ([mark, label, d]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = mark;
+    button.setAttribute("aria-label", label);
+    button.addEventListener("click", function () {
+      let n = now();
+      if (n < 2 || n > SETS * cards.length - 5) n = toMiddle();       // 続けて押して端に近づいたとき
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      box.scrollTo({ left: (n + d) * step(), behavior: calm ? "instant" : "smooth" });
+    });
+    nav.append(button);
+  });
+  box.after(nav);
+});
+
 // ===== 波形のグラフ：マウスや指を乗せた時刻の電圧を表示する =====
 document.querySelectorAll("svg.wave").forEach(function (svg) {
   const points = svg.dataset.points.split(";").map(p => p.split(",").map(Number));   // [時間 ms, 電圧 V]
