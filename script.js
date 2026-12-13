@@ -168,10 +168,12 @@ if (oldLogs.length) {
   document.querySelector(".log").after(button);
 }
 
-// ===== カードを横に並べて、終わりなくスクロールできるようにする =====
-// 同じカードの列を左右にも置いておき、動きが止まるたびに、見た目を変えずに真ん中の列へ戻す。
+// ===== カードを横に並べて、終わりなくゆっくり流す =====
+// 同じカードの列を左右にも置いておき、1列分進んだら、見た目を変えずに真ん中の列へ戻す。
 // HTML にカードを増やすだけで、自動で列に加わる
-const SETS = 7, MIDDLE = 3;            // 列の数と、真ん中の列の番号（本物のカードはここ）
+const FLOW_SPEED = 24;                 // 流れる速さ（1秒に進むドット数）。0 にすると流れない
+const FLOW_WAIT = 2500;                // 手で動かした後、また流れ始めるまでの時間（ミリ秒）
+const MIDDLE = 5;                      // 左右に足す列の数（本物のカードは真ん中の列）
 document.querySelectorAll(".cards").forEach(function (box) {
   const cards = [...box.children];
   if (cards.length < 2) return;
@@ -190,44 +192,84 @@ document.querySelectorAll(".cards").forEach(function (box) {
   }
 
   const step = () => box.children[1].offsetLeft - box.children[0].offsetLeft;   // カード1枚分の長さ
-  const now  = () => Math.round(box.scrollLeft / step());                       // 左端のカードの番号
-  const jump = n => box.scrollTo({ left: n * step(), behavior: "instant" });
-  function toMiddle() {
-    const n = now(), m = MIDDLE * cards.length + n % cards.length;
-    if (n !== m) jump(m);
-    return m;
-  }
-  jump(MIDDLE * cards.length);
+  const row  = () => step() * cards.length;                                     // 1列分の長さ
+  const jump = x => box.scrollTo({ left: x, behavior: "instant" });
+  const wrap = x => MIDDLE * row() + x % row();                                 // 真ん中の列の同じ場所
+  jump(MIDDLE * row());
 
-  let timer, touching = false, width = box.clientWidth, index = now();
-  function settle() {
-    clearTimeout(timer);
-    timer = setTimeout(function () { if (!touching) index = toMiddle(); }, 180);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 「動きを減らす」設定の人には流さない
+  let touching = false, hover = false, drag = null;
+  let waitUntil = 0;                   // この時刻までは流さない
+  let pos = null;                      // 流している間の位置（小数まで覚えておく）
+  let place = MIDDLE * cards.length;   // 今の位置（カード何枚分か）
+  let width = box.clientWidth, last = 0, frame = 0;
+
+  const wait = () => { waitUntil = performance.now() + FLOW_WAIT; pos = null; };
+
+  function tick(time) {
+    frame = requestAnimationFrame(tick);
+    const dt = Math.min(time - last, 100) / 1000;
+    last = time;
+    if (touching || drag || performance.now() < waitUntil) return;
+    if (pos === null) {                // 手の動きが止まったので、真ん中の列に戻す
+      pos = wrap(box.scrollLeft);
+      if (Math.abs(pos - box.scrollLeft) > 1) jump(pos);
+    }
+    if (!calm && !hover && !box.querySelector(":focus-visible")) {
+      pos = wrap(pos + FLOW_SPEED * dt);
+      jump(pos);
+    }
+    place = pos / step();
   }
-  box.addEventListener("scroll", settle);
-  box.addEventListener("touchstart", () => touching = true, { passive: true });
-  ["touchend", "touchcancel"].forEach(t => box.addEventListener(t, function () { touching = false; settle(); }));
-  new ResizeObserver(function () {     // 画面の幅が変わったら、同じカードの位置に合わせ直す
-    if (box.clientWidth !== width) { width = box.clientWidth; jump(index); }
+  // 画面に見えているときだけ動かす
+  new IntersectionObserver(function (entries) {
+    cancelAnimationFrame(frame);
+    if (entries[entries.length - 1].isIntersecting) { last = performance.now(); frame = requestAnimationFrame(tick); }
   }).observe(box);
 
-  // 左右のボタン
-  const nav = document.createElement("div");
-  nav.className = "card-nav";
-  [["←", "前のカード", -1], ["→", "次のカード", 1]].forEach(function ([mark, label, d]) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = mark;
-    button.setAttribute("aria-label", label);
-    button.addEventListener("click", function () {
-      let n = now();
-      if (n < 2 || n > SETS * cards.length - 5) n = toMiddle();       // 続けて押して端に近づいたとき
-      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      box.scrollTo({ left: (n + d) * step(), behavior: calm ? "instant" : "smooth" });
-    });
-    nav.append(button);
+  // 指やホイールで動かされたら、しばらく流すのをやめる
+  box.addEventListener("scroll", function () {
+    if (pos === null || Math.abs(box.scrollLeft - pos) > 2) wait();
   });
-  box.after(nav);
+  box.addEventListener("touchstart", function () {
+    touching = true;
+    pos = null;
+    jump(wrap(box.scrollLeft));        // 続けてスワイプしても端に着かないように、触るたびに真ん中の列へ戻す
+  }, { passive: true });
+  ["touchend", "touchcancel"].forEach(t => box.addEventListener(t, function () { touching = false; wait(); }));
+
+  // マウスを乗せている間は止める（読みやすく、押しやすくするため）
+  box.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") hover = true; });
+  box.addEventListener("pointerleave", () => hover = false);
+
+  // マウスでもつかんで動かせるようにする
+  box.addEventListener("dragstart", e => e.preventDefault());
+  box.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button === 0) drag = { x: e.clientX, left: box.scrollLeft, moved: false, v: 0, px: e.clientX, pt: e.timeStamp };
+  });
+  addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    if (!drag.moved && Math.abs(e.clientX - drag.x) < 6) return;       // 少しのずれは、ただのクリックとみなす
+    drag.moved = true;
+    box.classList.add("dragging");
+    if (e.timeStamp > drag.pt) drag.v = (e.clientX - drag.px) / (e.timeStamp - drag.pt);
+    drag.px = e.clientX; drag.pt = e.timeStamp;
+    jump(drag.left - (e.clientX - drag.x));
+  });
+  ["pointerup", "pointercancel"].forEach(t => addEventListener(t, function (e) {
+    if (!drag) return;
+    const { moved, v, pt } = drag;
+    drag = null;
+    if (!moved) return;
+    wait();
+    if (!calm && e.timeStamp - pt < 80) box.scrollBy({ left: -v * 250, behavior: "smooth" });   // 離した勢いで少し進む
+    setTimeout(() => box.classList.remove("dragging"), 0);             // 動かした後に、リンクが開かないようにする
+  }));
+
+  // 画面の幅が変わったら、同じカードの位置に合わせ直す
+  new ResizeObserver(function () {
+    if (box.clientWidth !== width) { width = box.clientWidth; pos = null; jump(place * step()); }
+  }).observe(box);
 });
 
 // ===== 波形のグラフ：マウスや指を乗せた時刻の電圧を表示する =====

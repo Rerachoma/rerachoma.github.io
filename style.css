@@ -330,8 +330,6 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   gap: 24px;
   overflow-x: auto;
   overscroll-behavior-x: contain;      /* 横に動かしたとき、ブラウザの「戻る」が働かないようにする */
-  scroll-snap-type: x mandatory;       /* カードの左端で止まるようにする */
-  scroll-padding-left: 4px;
   scrollbar-width: none;
   margin: 0 -12px 0 -4px;
   padding: 8px 12px 24px 4px;          /* ふちと影が切れないようにするための余白 */
@@ -339,22 +337,9 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .cards::-webkit-scrollbar { display: none; }
 .cards .card {
   flex: 0 0 min(400px, 86%);           /* カード1枚の幅（隣のカードが少し見える大きさ） */
-  scroll-snap-align: start;
 }
-
-/* カードを左右に送るボタン */
-.card-nav { display: flex; justify-content: center; gap: 12px; }
-.card-nav button {
-  width: 56px;
-  height: 44px;
-  font: 1.25rem "Dot", "Meiryo", monospace;
-  color: #fff;
-  background: var(--accent);
-  border: 0;
-  box-shadow: 0 4px 0 #8a3500;
-  cursor: pointer;
-}
-.card-nav button:active { transform: translateY(4px); box-shadow: none; }
+.cards.dragging { cursor: grabbing; user-select: none; }
+.cards.dragging a { pointer-events: none; }
 
 /* 記事の板に共通の見た目：4px のドットで立体的なふちを付ける */
 .card, .panel, .skills li, .links a, .plate-figure, #about p, .work-page section > p:not(.tags) {
