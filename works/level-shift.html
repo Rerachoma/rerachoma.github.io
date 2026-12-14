@@ -32,8 +32,8 @@
       <h1 class="work-title">レベルシフト回路（3.3 V ⇔ 24 V）</h1>
       <p class="tags"><span>LTspice</span><span>KiCad</span><span>TLP785</span><span>ESP32-S3</span></p>
       <figure class="plate-figure">
-        <img src="../images/shift-photo.webp" width="1100" height="807" alt="手に持ったレベルシフト回路の緑色の基板。抵抗、トランジスタ、フォトカプラーが付いている">
-        <figcaption>部品を付けている途中の基板</figcaption>
+        <img src="../images/shift-done.webp" width="1100" height="928" alt="手に持った完成品の基板。左に黒いESP32-S3のボード、上に青い端子台が2個、中央に抵抗とフォトカプラーが並ぶ">
+        <figcaption>完成した基板。左の黒い部品がESP32-S3のボード</figcaption>
       </figure>
       <p>3.3 Vで動くマイコン（ESP32-S3）と、24 Vで動くシリンダーをつなぐ回路です。マイコンからシリンダーへ送る信号を2本、シリンダーからマイコンへ返す信号を2本、あわせて4本を変換します。実際に組んで、動かすことができました。</p>
     </section>
@@ -85,11 +85,15 @@
         <figcaption>設計中の基板（KiCadの3D画像）</figcaption>
       </figure>
       <p>KiCadで設計しました。左にマイコン、右にシリンダーをつなぎ、間に4個のフォトカプラーを並べています。</p>
+      <figure class="plate-figure">
+        <img src="../images/shift-photo.webp" width="1100" height="807" loading="lazy" alt="手に持ったレベルシフト回路の緑色の基板。抵抗、トランジスタ、フォトカプラーが付いている">
+        <figcaption>部品を付けている途中の基板</figcaption>
+      </figure>
     </section>
 
     <section>
       <h2>失敗したところ</h2>
-      <p>基板の設計で、トランジスタのフットプリント（基板側の端子の配置）を間違えていました。</p>
+      <p>基板の設計で、トランジスタのフットプリント（基板側の端子の配置）を間違えていました。届いた基板にそのまま付けると、3本の端子が、どれも違う配線につながってしまいます。</p>
       <p>実際に使うのは2SC2712ですが、回路図では2SC1815の記号を使っていました。この2つは、端子の並び順が違います。</p>
       <div class="panel">
         <table class="spec">
@@ -98,6 +102,11 @@
           <tr><th scope="row">実物（2SC2712）</th><td>ベース / エミッタ / コレクタ</td></tr>
         </table>
       </div>
+      <p>そこで、トランジスタを斜めに回してはんだ付けしました。こうすると、3本の端子がそれぞれ正しい配線に届きます。</p>
+      <figure class="plate-figure">
+        <img src="../images/shift-fix.webp" width="1000" height="1066" loading="lazy" alt="基板を拡大した写真。小さな黒いトランジスタQ1とQ2が、白い枠の向きとずれて斜めに付いている">
+        <figcaption>斜めに付けたトランジスタ（Q1とQ2）。白い枠が、もともとの向き</figcaption>
+      </figure>
     </section>
 
     <p class="back"><a href="../index.html#works">← 作品一覧へ戻る</a></p>
