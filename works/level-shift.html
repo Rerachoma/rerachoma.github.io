@@ -32,8 +32,8 @@
       <h1 class="work-title">レベルシフト回路（3.3 V ⇔ 24 V）</h1>
       <p class="tags"><span>LTspice</span><span>KiCad</span><span>TLP785</span><span>ESP32-S3</span></p>
       <figure class="plate-figure">
-        <img src="../images/shift-board.webp" width="1156" height="774" alt="レベルシフト回路の基板の3D画像。左にマイコンの差し込み口、中央にフォトカプラーが4個並ぶ">
-        <figcaption>設計した基板（KiCadの3D画像）</figcaption>
+        <img src="../images/shift-photo.webp" width="1100" height="807" alt="手に持ったレベルシフト回路の緑色の基板。抵抗、トランジスタ、フォトカプラーが付いている">
+        <figcaption>部品を付けている途中の基板</figcaption>
       </figure>
       <p>3.3 Vで動くマイコン（ESP32-S3）と、24 Vで動くシリンダーをつなぐ回路です。マイコンからシリンダーへ送る信号を2本、シリンダーからマイコンへ返す信号を2本、あわせて4本を変換します。実際に組んで、動かすことができました。</p>
     </section>
@@ -76,6 +76,15 @@
         </table>
       </div>
       <p>LTspiceで、100 Hzのオン・オフ信号を入れて計算しました。</p>
+    </section>
+
+    <section>
+      <h2>基板の設計</h2>
+      <figure class="plate-figure">
+        <img src="../images/shift-board.webp" width="1156" height="774" loading="lazy" alt="レベルシフト回路の基板の3D画像。左にマイコンの差し込み口、中央にフォトカプラーが4個並ぶ">
+        <figcaption>設計中の基板（KiCadの3D画像）</figcaption>
+      </figure>
+      <p>KiCadで設計しました。左にマイコン、右にシリンダーをつなぎ、間に4個のフォトカプラーを並べています。</p>
     </section>
 
     <section>
