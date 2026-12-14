@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>レベルシフト回路（3.3 V ⇔ 24 V） | れらっちょま</title>
+  <meta name="description" content="3.3 Vのマイコンと24 Vのシリンダーを、フォトカプラーでつなぐ回路の製作記録です。">
+  <meta name="theme-color" content="#ffffff">
+  <!-- SNSにリンクを貼ったときに出る題名・説明・画像 -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="レベルシフト回路（3.3 V ⇔ 24 V） | れらっちょま">
+  <meta property="og:description" content="3.3 Vのマイコンと24 Vのシリンダーを、フォトカプラーでつなぐ回路の製作記録です。">
+  <meta property="og:url" content="https://rerachoma.github.io/works/level-shift.html">
+  <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css?v=4d49128b">
+</head>
+<body class="work-page">
+  <a class="skip" href="#top">本文へ移動</a>
+
+  <header class="site-header">
+    <a class="logo" href="../index.html">れらっちょま</a>
+    <nav><a href="../index.html#works">← 作品一覧へ</a></nav>
+    <!-- 記事の更新日。文章や写真を変えたら、ここの数字も書きかえる（script.js がニキシー管にする） -->
+    <div class="updated"><small>更新</small><span class="nixie-date">2026.12.14</span></div>
+  </header>
+
+  <main id="top">
+
+    <section>
+      <h1 class="work-title">レベルシフト回路（3.3 V ⇔ 24 V）</h1>
+      <p class="tags"><span>LTspice</span><span>KiCad</span><span>TLP785</span><span>ESP32-S3</span></p>
+      <figure class="plate-figure">
+        <img src="../images/shift-board.webp" width="1156" height="774" alt="レベルシフト回路の基板の3D画像。左にマイコンの差し込み口、中央にフォトカプラーが4個並ぶ">
+        <figcaption>設計した基板（KiCadの3D画像）</figcaption>
+      </figure>
+      <p>3.3 Vで動くマイコン（ESP32-S3）と、24 Vで動くシリンダーをつなぐ回路です。マイコンからシリンダーへ送る信号を2本、シリンダーからマイコンへ返す信号を2本、あわせて4本を変換します。実際に組んで、動かすことができました。</p>
+    </section>
+
+    <section>
+      <h2>なぜ必要か</h2>
+      <p>マイコンの3.3 Vの信号では、24 Vの機器は動かせません。逆に、24 V側の信号をそのままマイコンに入れると、マイコンが壊れるおそれがあります。</p>
+      <p>そこで、フォトカプラーTLP785を使いました。LEDと、その光を受けるとオンになるトランジスタが、1つに入った部品です。信号を光で渡すので、3.3 V側と24 V側を電気的につながずに済みます。</p>
+    </section>
+
+    <section>
+      <h2>マイコン → シリンダー</h2>
+      <figure class="plate-figure">
+        <img src="../images/shift-output.webp" width="1280" height="720" loading="lazy" alt="マイコンからシリンダーへ信号を送る回路図">
+        <figcaption>3.3 Vの信号で、24 Vをオン・オフする回路</figcaption>
+      </figure>
+      <ol class="flow">
+        <li class="panel"><h3>1. 信号を出す</h3><p>マイコンが3.3 Vを出すと、トランジスタがオンになります。</p></li>
+        <li class="panel"><h3>2. 光で渡す</h3><p>フォトカプラーのLEDに約15 mAが流れて光り、反対側のトランジスタがオンになります。</p></li>
+        <li class="panel"><h3>3. 24 Vを送る</h3><p>24 Vの電源がシリンダーの入力につながります。</p></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>シリンダー → マイコン</h2>
+      <figure class="plate-figure">
+        <img src="../images/shift-input.webp" width="1280" height="720" loading="lazy" alt="シリンダーからマイコンへ信号を返す回路図">
+        <figcaption>シリンダーの22 Vの信号を、3.3 Vにして受け取る回路</figcaption>
+      </figure>
+      <p>向きを逆にした回路です。シリンダーが出す約22 Vの信号でLEDを光らせ、マイコン側では3.3 Vの信号として受け取ります。信号がないときは、抵抗R2'が入力を0 Vに保ちます。</p>
+    </section>
+
+    <section>
+      <h2>シミュレーションの結果</h2>
+      <div class="panel">
+        <table class="spec">
+          <tr><th scope="row">シリンダーへの出力</th><td>約23.7 V（20 mA流したとき）</td></tr>
+          <tr><th scope="row">マイコンへの入力</th><td>オンで約3.26 V、オフで約0 V</td></tr>
+          <tr><th scope="row">LEDの電流</th><td>送る側 約15 mA、受ける側 約16 mA</td></tr>
+        </table>
+      </div>
+      <p>LTspiceで、100 Hzのオン・オフ信号を入れて計算しました。</p>
+    </section>
+
+    <section>
+      <h2>失敗したところ</h2>
+      <p>基板の設計で、トランジスタのフットプリント（基板側の端子の配置）を間違えていました。</p>
+      <p>実際に使うのは2SC2712ですが、回路図では2SC1815の記号を使っていました。この2つは、端子の並び順が違います。</p>
+      <div class="panel">
+        <table class="spec">
+          <tr><th scope="row">端子の番号</th><td>1番 / 2番 / 3番</td></tr>
+          <tr><th scope="row">回路図（2SC1815）</th><td>エミッタ / コレクタ / ベース</td></tr>
+          <tr><th scope="row">実物（2SC2712）</th><td>ベース / エミッタ / コレクタ</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <p class="back"><a href="../index.html#works">← 作品一覧へ戻る</a></p>
+  </main>
+
+  <footer>
+    <p><span>このサイトの制作と文章の作成には、</span><span>AI（Claude）を使っています。</span><br>
+      <span>作品の設計・製作と謎解きは、</span><span>自分で行っています。</span></p>
+    <p>&copy; 2026 れらっちょま</p>
+  </footer>
+
+  <script src="../script.js?v=c907b499"></script>
+</body>
+</html>
