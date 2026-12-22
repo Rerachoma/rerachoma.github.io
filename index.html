@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>れらっちょま | 電子工作ポートフォリオ</title>
   <meta name="description" content="れらっちょまの電子工作ポートフォリオ。ニキシー管時計や電源回路など、設計して作ったものをまとめています。">
-  <meta name="theme-color" content="#ffffff">
-  <!-- SNSにリンクを貼ったときに出る題名・説明・画像 -->
+  <meta name="theme-color" content="#0c0c0c">
   <meta property="og:type" content="website">
   <meta property="og:title" content="れらっちょま | 電子工作ポートフォリオ">
   <meta property="og:description" content="ニキシー管時計や電源回路など、設計して作ったものをまとめています。">
@@ -14,198 +13,224 @@
   <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="images/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=45ff6c36">
-  <!-- 作品のページから戻ってきたときは、点灯の演出をくり返さない -->
-  <script>
-    if (document.referrer.startsWith(location.origin + "/")) document.documentElement.classList.add("already-on");
-  </script>
+  <link rel="stylesheet" href="ps.css">
 </head>
-<body class="home">
-  <a class="skip" href="#works">本文へ移動</a>
-
-  <!-- ===== 上部のメニュー ===== -->
-  <header class="site-header">
-    <a class="logo" href="#">れらっちょま</a>
-    <nav>
-      <a href="#works">作品</a>
-      <a href="#wip">製作中</a>
-      <a href="#log">記録</a>
-      <a href="#others">その他</a>
-      <a href="#skills">スキル</a>
-      <a href="#about">自己紹介</a>
-      <a href="#contact">連絡先</a>
-    </nav>
-  </header>
-
-  <!-- ===== 最初に見える部分 ===== -->
-  <section class="hero">
-    <h1>れらっち<span class="loose">ょ</span>ま</h1>
-    <p>電子工作と回路設計をしている大学生です。<br>作ったものをまとめています。</p>
-  </section>
-
-  <main>
-
-    <!-- ===== 作品一覧 ===== -->
-    <!-- 作品を増やすときは <article class="card"> … </article> をコピーして中身を書き換える -->
-    <section id="works">
-      <div class="section-head">
-        <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">1</span></span></span>作品</h2>
-        <a class="see-all" href="works/works-list.html">一覧を見る →</a>
-      </div>
-      <!-- カードを増やしたら、一覧のページ（works/works-list.html）にも同じカードを足す -->
-      <div class="cards">
-
-        <article class="card">
-          <img src="images/card-nixie.webp" width="240" height="118" alt="ニキシー管6本を載せる基板の3D画像" class="fit">
-          <div class="card-body">
-            <h3><a href="works/nixie.html">ニキシー管時計</a></h3>
-            <p class="tags"><span>KiCad</span><span>IN-14</span><span>170 V</span></p>
-            <p>ニキシー管6本を動かす基板を設計中。3.3 Vの信号で、170 Vがかかる管の数字を切り替えます。</p>
-            <p class="more" aria-hidden="true">詳しく見る →</p>
-          </div>
-        </article>
-
-        <article class="card">
-          <img src="images/card-boost.webp" width="320" height="180" alt="ブレッドボードに組んだ昇圧回路の出力をテスターで測り、9.84 Vと表示されている写真">
-          <div class="card-body">
-            <h3><a href="works/boost.html">昇圧回路（5 V → 10 V）</a></h3>
-            <p class="tags"><span>LTspice</span><span>電源回路</span><span>ESP32-S3</span></p>
-            <p>コイルに貯めたエネルギーで電圧を上げる回路。LTspiceで設計を確かめてから実際に組み、9.84 Vの出力を確認しました。</p>
-            <p class="more" aria-hidden="true">詳しく見る →</p>
-          </div>
-        </article>
-
-        <article class="card">
-          <img src="images/card-shift.webp?v=3" width="320" height="180" alt="完成したレベルシフト回路の基板">
-          <div class="card-body">
-            <h3><a href="works/level-shift.html">レベルシフト回路（3.3 V ⇔ 24 V）</a></h3>
-            <p class="tags"><span>LTspice</span><span>KiCad</span><span>TLP785</span></p>
-            <p>人生初の電子回路制作。3.3 Vのマイコンと24 Vのシリンダーを、光で信号を渡すフォトカプラーでつなぐ回路。基板を設計し、実際に動かしました。</p>
-            <p class="more" aria-hidden="true">詳しく見る →</p>
-          </div>
-        </article>
-
-      </div>
-    </section>
-
-    <!-- ===== 今作っているもの ===== -->
-    <!-- 工程が終わったら、その <li> に class="done" を付ける。
-         終わった工程の割合が、自動でニキシー管と棒に表示される -->
-    <section id="wip">
-      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">2</span></span></span>今作っているもの</h2>
-      <article class="panel">
-        <h3>ニキシー管時計</h3>
-        <div class="progress"></div>
-        <ol class="steps">
-          <li class="done">回路図</li>
-          <li class="done">上段の基板の配線</li>
-          <li>下段の基板</li>
-          <li>部品の実装</li>
-          <li>プログラム</li>
-          <li>組み立て</li>
-        </ol>
-        <p>管を載せる上段の基板は配線まで終わりました。次は、電源やマイコンをつなぐ下段の基板です。</p>
-      </article>
-    </section>
-
-    <!-- ===== 製作記録 ===== -->
-    <!-- 新しい記録を上に足していく。<li> … </li> をコピーして書き換える -->
-    <section id="log">
-      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">3</span></span></span>製作記録</h2>
-      <ol class="log">
-        <li class="panel">
-          <time datetime="2026-12-12">2026.12.12</time>
-          <h3>ニキシー管基板の配線が完了</h3>
-          <p>KiCadのチェックで、エラー0、未配線0になりました。</p>
-        </li>
-        <li class="panel">
-          <time datetime="2026-12-12">2026.12.12</time>
-          <h3>このサイトを作り始めた</h3>
-          <p>ニキシー管と回路図をテーマに、自分の作品をまとめる場所を作りました。</p>
-        </li>
-        <li class="panel">
-          <time datetime="2026-10-04">2026.10.04</time>
-          <h3>昇圧回路をシミュレーション</h3>
-          <p>LTspiceで、5 Vから約10.0 Vを作れることを確認しました。</p>
-        </li>
-        <li class="panel">
-          <time datetime="2026-10-04">2026.10.04</time>
-          <h3>ニキシー管時計の基板設計を開始</h3>
-          <p>KiCadで、IN-14を6本使う時計の設計を始めました。</p>
-        </li>
-      </ol>
-    </section>
-
-    <!-- ===== その他 ===== -->
-    <section id="others">
-      <div class="section-head">
-        <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">4</span></span></span>その他</h2>
-        <a class="see-all" href="works/others-list.html">一覧を見る →</a>
-      </div>
-      <!-- カードを増やしたら、一覧のページ（works/others-list.html）にも同じカードを足す -->
-      <div class="cards">
-
-        <article class="card">
-          <img src="images/card-puzzle.webp" width="320" height="180" alt="「自作謎解き 1〜10日目」の表紙">
-          <div class="card-body">
-            <h3><a href="works/puzzles.html">自作謎解き</a></h3>
-            <p class="tags"><span>謎解き</span><span>全10問</span></p>
-            <p>自分で考えて作った謎解き「毎日謎解き」の1〜10日目です。ぜひ挑戦してみてください。</p>
-            <p class="more" aria-hidden="true">挑戦する →</p>
-          </div>
-        </article>
-
-        <article class="card">
-          <img src="images/card-video.webp" width="320" height="180" alt="鍋で煮詰めたリンゴと、ずんだもん">
-          <div class="card-body">
-            <h3><a href="works/videos.html">過去に作った動画</a></h3>
-            <p class="tags"><span>動画</span><span>料理</span></p>
-            <p>タルトタタンを作りたかったです。</p>
-            <p class="more" aria-hidden="true">動画を見る →</p>
-          </div>
-        </article>
-
-      </div>
-    </section>
-
-    <!-- ===== スキル ===== -->
-    <section id="skills">
-      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">5</span></span></span>スキル</h2>
-      <ul class="skills">
-        <li>Arduino / ESP32</li>
-        <li>KiCad</li>
-        <li>LTspice</li>
-      </ul>
-    </section>
-
-    <!-- ===== 自己紹介 ===== -->
-    <section id="about">
-      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">6</span></span></span>自己紹介</h2>
-      <p>所属：電気通信大学／電通大deラボ</p>
-      <p>小中高不登校から電通大に入りました。<br>技術系に目覚めたのは大学3年からなので、遅れを取り戻すべく頑張っていきましょう！！</p>
-      <ul class="links">
-        <li><a href="https://note.com/rera_choma">つぶやき（note）→</a></li>
-      </ul>
-    </section>
-
-    <!-- ===== 連絡先 ===== -->
-    <section id="contact">
-      <h2><span class="nums"><span class="tube"><span class="digit">0</span></span><span class="tube"><span class="digit">7</span></span></span>連絡先</h2>
-      <ul class="links">
-        <li><a href="https://github.com/Rerachoma">GitHub</a></li>
-        <li><a href="https://x.com/rera_choma">X</a></li>
-        <li><a href="https://www.youtube.com/channel/UC1uvfmkrR9iApp3T-DoAY3Q">YouTube</a></li>
-      </ul>
-    </section>
-
+<body>
+  <main id="screen" aria-live="polite">
+    <p>Rerachoma Portfolio Shell</p>
+    <p>(C) 2026 れらっちょま　電子工作と回路設計をしている大学生です。作ったものをまとめています。</p>
+    <p class="dim">選ぶには、下の行をクリックするか、数字キーを押してください。</p>
+    <br>
   </main>
 
+  <noscript><p>このページは JavaScript を使います。<a href="works/works-list.html">作品の一覧</a></p></noscript>
+
   <footer>
-    <p><span>このサイトの制作と文章の作成には、</span><span>AI（Claude）を使っています。</span><br>
-      <span>作品の設計・製作と謎解きは、</span><span>自分で行っています。</span></p>
+    <p>このサイトの制作と文章の作成には、AI（Claude）を使っています。作品の設計・製作と謎解きは、自分で行っています。</p>
     <p>&copy; 2026 れらっちょま</p>
   </footer>
 
-  <script src="script.js?v=c907b499"></script>
+<script>
+// ===== 中身 =====
+// 文章を変えるときは、ここの文字を書きかえる。
+
+// 作品・その他のファイル（start で開く PDF 風のページ）
+const FILES = {
+  "作品": [
+    { name: "nixie.pdf",       date: "2026/12/12", url: "works/nixie.html",       title: "ニキシー管時計",                  tags: "KiCad, IN-14, 170 V",
+      text: "ニキシー管6本を動かす基板を設計中。3.3 Vの信号で、170 Vがかかる管の数字を切り替えます。" },
+    { name: "boost.pdf",       date: "2026/12/12", url: "works/boost.html",       title: "昇圧回路（5 V → 10 V）",          tags: "LTspice, 電源回路, ESP32-S3",
+      text: "コイルに貯めたエネルギーで電圧を上げる回路。LTspiceで設計を確かめてから実際に組み、9.84 Vの出力を確認しました。" },
+    { name: "level-shift.pdf", date: "2026/12/14", url: "works/level-shift.html", title: "レベルシフト回路（3.3 V ⇔ 24 V）", tags: "LTspice, KiCad, TLP785",
+      text: "人生初の電子回路制作。3.3 Vのマイコンと24 Vのシリンダーを、光で信号を渡すフォトカプラーでつなぐ回路。基板を設計し、実際に動かしました。" },
+  ],
+  "その他": [
+    { name: "puzzles.pdf", date: "2026/12/12", url: "works/puzzles.html", title: "自作謎解き",       tags: "謎解き, 全10問",
+      text: "自分で考えて作った謎解き「毎日謎解き」の1〜10日目です。ぜひ挑戦してみてください。" },
+    { name: "videos.pdf",  date: "2026/12/14", url: "works/videos.html",  title: "過去に作った動画", tags: "動画, 料理",
+      text: "タルトタタンを作りたかったです。" },
+  ],
+};
+
+// 製作中（工程が終わったら done: true にする。割合と棒は自動で変わる）
+const WIP = {
+  title: "ニキシー管時計",
+  steps: [
+    { name: "回路図", done: true },
+    { name: "上段の基板の配線", done: true },
+    { name: "下段の基板", done: false },
+    { name: "部品の実装", done: false },
+    { name: "プログラム", done: false },
+    { name: "組み立て", done: false },
+  ],
+  text: "管を載せる上段の基板は配線まで終わりました。次は、電源やマイコンをつなぐ下段の基板です。",
+};
+
+// 製作記録（新しいものを上に足す）
+const LOG = [
+  ["2026-12-12", "ニキシー管基板の配線が完了", "KiCadのチェックで、エラー0、未配線0になりました。"],
+  ["2026-12-12", "このサイトを作り始めた", "ニキシー管と回路図をテーマに、自分の作品をまとめる場所を作りました。"],
+  ["2026-10-04", "昇圧回路をシミュレーション", "LTspiceで、5 Vから約10.0 Vを作れることを確認しました。"],
+  ["2026-10-04", "ニキシー管時計の基板設計を開始", "KiCadで、IN-14を6本使う時計の設計を始めました。"],
+];
+
+const SKILLS = ["Arduino / ESP32", "KiCad", "LTspice"];
+
+const ABOUT = [
+  "所属：電気通信大学／電通大deラボ",
+  "",
+  "小中高不登校から電通大に入りました。",
+  "技術系に目覚めたのは大学3年からなので、遅れを取り戻すべく頑張っていきましょう！！",
+  "",
+  '<a href="https://note.com/rera_choma">つぶやき（note）</a>',
+];
+
+const CONTACT = [
+  ["GitHub",  "https://github.com/Rerachoma"],
+  ["X",       "https://x.com/rera_choma"],
+  ["YouTube", "https://www.youtube.com/channel/UC1uvfmkrR9iApp3T-DoAY3Q"],
+];
+
+// ===== ここから下は動きの部分 =====
+const screen = document.getElementById("screen");
+const ROOT = "C:\\Rerachoma\\portfolio";
+let dir = "";                                   // 今いるフォルダ（"" は一番上）
+let busy = false;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const prompt = () => "PS " + ROOT + (dir ? "\\" + dir : "") + ">";
+function out(html, cls) {
+  const p = document.createElement("p");
+  if (cls) p.className = cls;
+  p.innerHTML = html;
+  screen.append(p);
+}
+const blank = () => screen.append(document.createElement("br"));
+
+// 選べるコマンド（今いるフォルダによって変わる）
+function choices() {
+  if (dir) {
+    const list = FILES[dir].map(f => ["start " + f.name, () => openFile(f)]);
+    return list.concat([["ls", () => ls()], ["cd ..", () => { dir = ""; }]]);
+  }
+  return [
+    ["cd 作品",          () => { dir = "作品"; ls(); }],
+    ["cd その他",        () => { dir = "その他"; ls(); }],
+    ["cat 製作中.txt",   wip],
+    ["cat 記録.log",     log],
+    ["cat スキル.txt",   () => { SKILLS.forEach(s => out(esc(s))); }],
+    ["cat 自己紹介.txt", () => { ABOUT.forEach(s => s ? out(s) : blank()); }],
+    ["cat 連絡先.txt",   () => { CONTACT.forEach(([n, u]) => out(`${n.padEnd(8)}<a href="${u}">${u}</a>`)); }],
+    ["clear",            () => { screen.innerHTML = ""; }],
+  ];
+}
+
+// ls：PowerShell の一覧の形で出す
+function ls() {
+  blank();
+  out("    ディレクトリ: " + esc(ROOT + "\\" + dir));
+  blank();
+  out("Mode          LastWriteTime  Name");
+  out("----          -------------  ----");
+  FILES[dir].forEach(f => {
+    out(`-a----        ${f.date}     <a href="${f.url}">${f.name}</a>`);
+    out(`<span class="title">${esc(f.title)}</span>  <span class="dim">[${esc(f.tags)}]</span>`, "in29");
+    out(`<span class="dim">${esc(f.text)}</span>`, "in29");
+  });
+  blank();
+}
+
+function openFile(f) {
+  out(`<span class="dim">${f.name} を開いています...</span>`);
+  setTimeout(() => location.href = f.url, calm ? 0 : 350);
+}
+
+function wip() {
+  const n = 24, done = WIP.steps.filter(s => s.done).length;
+  const fill = Math.round(n * done / WIP.steps.length);
+  out(esc(WIP.title));
+  out("[" + "#".repeat(fill) + ".".repeat(n - fill) + "] " + Math.round(done / WIP.steps.length * 100) + "%");
+  WIP.steps.forEach(s => out((s.done ? "[x] " : "[ ] ") + esc(s.name), s.done ? "dim" : ""));
+  out(esc(WIP.text), "wrap");
+}
+
+function log() {
+  LOG.forEach(([d, t, x]) => {
+    out(`${d}  ${esc(t)}`);
+    out(`<span class="dim">${esc(x)}</span>`, "in12");
+  });
+}
+
+// プロンプトと、選べるコマンドの一覧を出す
+function showPrompt() {
+  const line = document.createElement("p");
+  line.className = "prompt";
+  line.innerHTML = esc(prompt()) + ' <span class="typed"></span><span class="cursor" aria-hidden="true"></span>';
+  screen.append(line);
+  const menu = document.createElement("ol");
+  menu.className = "menu";
+  choices().forEach(([cmd, fn], i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = `<span class="num">[${i + 1}]</span> ${esc(cmd)}`;
+    b.addEventListener("click", () => run(cmd, fn));
+    li.append(b);
+    menu.append(li);
+  });
+  screen.append(menu);
+  menu.querySelector("button").focus({ preventScroll: true });
+  line.scrollIntoView({ block: "nearest" });
+  menu.scrollIntoView({ block: "nearest" });
+}
+
+// コマンドを打ち込んで、結果を出す
+function run(cmd, fn, instant) {
+  if (busy) return;
+  busy = true;
+  const menu = screen.querySelector(".menu");
+  const line = screen.querySelector(".prompt:last-of-type");
+  menu.remove();
+  const typed = line.querySelector(".typed");
+  let i = 0;
+  (function type() {
+    i = (instant || calm) ? cmd.length : i + 1;
+    typed.textContent = cmd.slice(0, i);
+    if (i < cmd.length) return setTimeout(type, 45);
+    line.querySelector(".cursor").remove();
+    line.classList.remove("prompt");
+    line.classList.add("done");
+    setTimeout(() => {
+      fn();
+      if (screen.lastElementChild && screen.lastElementChild.tagName !== "BR") blank();
+      busy = false;
+      if (!location.href.includes("works/")) showPrompt();
+    }, instant || calm ? 0 : 120);
+  })();
+}
+
+// 数字キーでも選べる。上下の矢印キーで選んで Enter でも動く
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const bs = [...screen.querySelectorAll(".menu button")];
+    if (!bs.length) return;
+    e.preventDefault();
+    const now = bs.indexOf(document.activeElement);
+    const next = e.key === "ArrowDown" ? Math.min(bs.length - 1, now + 1) : Math.max(0, now - 1);
+    bs[next].focus();
+    return;
+  }
+  const k = Number(e.key);
+  const buttons = screen.querySelectorAll(".menu button");
+  if (k >= 1 && k <= buttons.length) buttons[k - 1].click();
+});
+
+showPrompt();
+// 作品のページの「戻る」から来たときは、そのフォルダを開いた状態にする
+if (location.hash === "#works") run("cd 作品", () => { dir = "作品"; ls(); }, true);
+if (location.hash === "#others") run("cd その他", () => { dir = "その他"; ls(); }, true);
+</script>
 </body>
 </html>

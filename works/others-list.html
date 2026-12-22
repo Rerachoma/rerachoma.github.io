@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>その他の一覧 | れらっちょま</title>
   <meta name="description" content="謎解きや動画など、電子工作以外に作ったものの一覧です。">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#2b2b2b">
   <!-- SNSにリンクを貼ったときに出る題名・説明・画像 -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="その他の一覧 | れらっちょま">
@@ -14,19 +14,22 @@
   <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../images/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="../style.css?v=45ff6c36">
+  <link rel="stylesheet" href="../pdf.css">
 </head>
 <body class="work-page">
   <a class="skip" href="#top">本文へ移動</a>
 
-  <header class="site-header">
-    <a class="logo" href="../index.html">れらっちょま</a>
-    <nav><a href="../index.html#others">← トップへ</a></nav>
+  <header class="viewer-bar">
+    <a class="close" href="../index.html#others">← 戻る</a>
+    <span class="file">others-list.pdf</span>
+    <span class="pageno"><span class="cur">1</span> / <span class="total">1</span></span>
+    <span class="zoom"><button type="button" data-z="-1" aria-label="縮小">−</button><span class="zv">100%</span><button type="button" data-z="1" aria-label="拡大">＋</button></span>
   </header>
 
   <main id="top">
 
     <section>
+      <p class="doc-head"><span>others-list.pdf</span></p>
       <h1 class="work-title">その他の一覧</h1>
 
       <!-- カードを増やすときは、トップ（index.html）のカードをコピーして貼り、
@@ -55,9 +58,8 @@
 
       </div>
     </section>
-
-    <p class="back"><a href="../index.html#others">← トップへ戻る</a></p>
   </main>
+  <p class="back"><a href="../index.html#others">← トップへ戻る</a></p>
 
   <footer>
     <p><span>このサイトの制作と文章の作成には、</span><span>AI（Claude）を使っています。</span><br>
@@ -65,6 +67,7 @@
     <p>&copy; 2026 れらっちょま</p>
   </footer>
 
+  <script src="../pdf.js"></script>
   <script src="../script.js?v=c907b499"></script>
 </body>
 </html>

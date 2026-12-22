@@ -1,0 +1,68 @@
+/* ===== PowerShell 風の黒い画面 ===== */
+* { box-sizing: border-box; }
+html { background: #0c0c0c; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  background: #0c0c0c;
+  color: #cccccc;
+  font-family: "Consolas", "BIZ UDGothic", "MS Gothic", "Osaka-Mono", monospace;
+  font-size: 16px;
+  line-height: 1.45;
+}
+main { flex: 1; }
+p { margin: 0; white-space: pre; min-height: 1.45em; }
+p.wrap { white-space: pre-wrap; }                 /* 長い文は折り返す */
+a { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #777; }
+a:hover { text-decoration-color: #fff; }
+a:focus-visible, button:focus-visible { outline: 1px solid #fff; outline-offset: 1px; }
+.dim { color: #8a8a8a; }
+.title { color: #ffffff; }
+
+/* 点滅するカーソル */
+.cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+  background: #cccccc;
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* 選べるコマンドの一覧 */
+.menu { list-style: none; margin: 4px 0 0; padding: 0 0 0 2ch; }
+.menu button {
+  display: block;
+  padding: 1px 8px;
+  margin: 0 0 0 -8px;
+  border: 0;
+  background: none;
+  color: #cccccc;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.menu button:hover, .menu button:focus-visible { background: #cccccc; color: #0c0c0c; outline: none; }
+.menu .num { color: #8a8a8a; }
+.menu button:hover .num, .menu button:focus-visible .num { color: #0c0c0c; }
+
+footer { margin-top: 32px; color: #6a6a6a; font-size: 12.5px; }
+footer p { white-space: normal; }
+
+@media (max-width: 600px) {
+  body { font-size: 13.5px; padding: 10px; }
+  p { white-space: pre-wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor { animation: none; }
+}
+p.in29 { white-space: pre-wrap; padding-left: 29ch; }   /* ls の題名と説明：Name の列にそろえる */
+p.in12 { white-space: pre-wrap; padding-left: 12ch; }   /* 記録の説明：題名にそろえる */
+@media (max-width: 600px) {
+  p.in29 { padding-left: 2ch; }
+  p.in12 { padding-left: 2ch; }
+}

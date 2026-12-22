@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>レベルシフト回路（3.3 V ⇔ 24 V） | れらっちょま</title>
   <meta name="description" content="3.3 Vのマイコンと24 Vのシリンダーを、フォトカプラーでつなぐ回路の製作記録です。">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#2b2b2b">
   <!-- SNSにリンクを貼ったときに出る題名・説明・画像 -->
   <meta property="og:type" content="article">
   <meta property="og:title" content="レベルシフト回路（3.3 V ⇔ 24 V） | れらっちょま">
@@ -14,21 +14,22 @@
   <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../images/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="../style.css?v=45ff6c36">
+  <link rel="stylesheet" href="../pdf.css">
 </head>
 <body class="work-page">
   <a class="skip" href="#top">本文へ移動</a>
 
-  <header class="site-header">
-    <a class="logo" href="../index.html">れらっちょま</a>
-    <nav><a href="../index.html#works">← 作品一覧へ</a></nav>
-    <!-- 記事の更新日。文章や写真を変えたら、ここの数字も書きかえる（script.js がニキシー管にする） -->
-    <div class="updated"><small>更新</small><time datetime="2026-12-14">2026.12.14</time></div>
+  <header class="viewer-bar">
+    <a class="close" href="../index.html#works">← 戻る</a>
+    <span class="file">level-shift.pdf</span>
+    <span class="pageno"><span class="cur">1</span> / <span class="total">1</span></span>
+    <span class="zoom"><button type="button" data-z="-1" aria-label="縮小">−</button><span class="zv">100%</span><button type="button" data-z="1" aria-label="拡大">＋</button></span>
   </header>
 
   <main id="top">
 
     <section>
+      <p class="doc-head"><span>level-shift.pdf</span><span>更新 <time datetime="2026-12-14">2026.12.14</time></span></p>
       <h1 class="work-title">レベルシフト回路（3.3 V ⇔ 24 V）</h1>
       <p class="tags"><span>LTspice</span><span>KiCad</span><span>TLP785</span><span>ESP32-S3</span></p>
       <figure class="plate-figure">
@@ -109,9 +110,8 @@
         <figcaption>斜めに付けたトランジスタ（Q1とQ2）。白い枠が、もともとの向き</figcaption>
       </figure>
     </section>
-
-    <p class="back"><a href="../index.html#works">← 作品一覧へ戻る</a></p>
   </main>
+  <p class="back"><a href="../index.html#works">← 作品一覧へ戻る</a></p>
 
   <footer>
     <p><span>このサイトの制作と文章の作成には、</span><span>AI（Claude）を使っています。</span><br>
@@ -119,6 +119,7 @@
     <p>&copy; 2026 れらっちょま</p>
   </footer>
 
+  <script src="../pdf.js"></script>
   <script src="../script.js?v=c907b499"></script>
 </body>
 </html>
