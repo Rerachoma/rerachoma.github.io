@@ -1,28 +1,3 @@
-// ===== ニキシー管時計 =====
-// 1秒ごとに今の時刻を読んで、6本の管の数字を書き換える
-
-function setDigit(id, value) {
-  const el = document.getElementById(id);
-  if (el.textContent !== value) {
-    el.textContent = value;
-    // 数字が変わった瞬間だけ少し明るくする（点灯した感じを出す）
-    el.classList.remove("flash");
-    void el.offsetWidth;          // アニメーションをやり直すためのおまじない
-    el.classList.add("flash");
-  }
-}
-
-function updateClock() {
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2, "0");    // 例: 9 → "09"
-  const mm = String(now.getMinutes()).padStart(2, "0");
-  const ss = String(now.getSeconds()).padStart(2, "0");
-
-  setDigit("h1", hh[0]); setDigit("h2", hh[1]);
-  setDigit("m1", mm[0]); setDigit("m2", mm[1]);
-  setDigit("s1", ss[0]); setDigit("s2", ss[1]);
-}
-
 // ===== 進み具合の表示を作る =====
 // 工程の一覧（.steps）のうち、class="done" が付いた割合から、数字と棒を作る
 document.querySelectorAll(".progress").forEach(function (box) {
@@ -31,28 +6,6 @@ document.querySelectorAll(".progress").forEach(function (box) {
   const percent = steps.length ? Math.round(done.length / steps.length * 100) : 0;
   box.innerHTML = `<span class="percent">${percent}<small>%</small></span>
                    <span class="bar"><span style="width: ${percent}%"></span></span>`;
-});
-
-if (document.querySelector(".nixie-clock")) {
-  updateClock();                    // 最初に1回表示
-  setInterval(updateClock, 1000);   // その後は1秒ごと
-}
-
-// ===== 記事のページの右上：更新日をニキシー管で表示する =====
-// 「2026.12.12」のような文字を、数字は管、「.」はドットに置きかえる
-document.querySelectorAll(".nixie-date").forEach(function (box) {
-  const text = box.textContent.trim();
-  box.setAttribute("role", "img");
-  box.setAttribute("aria-label", text);        // 読み上げソフト用
-  box.innerHTML = [...text].map(function (c) {
-    if (c === ".") return '<span class="dot"></span>';
-    return `<span class="tube"><span class="digit">${c}</span></span>`;
-  }).join("");
-});
-
-// ===== 時計の管ごとに、ちらつくタイミングをずらす（全部同時だと不自然なので） =====
-document.querySelectorAll(".nixie-clock .digit, .nixie-date .digit").forEach(function (digit) {
-  digit.style.animationDelay = (-Math.random() * 7).toFixed(2) + "s";
 });
 
 // ここから下の { } の中は、トップページだけで動かす

@@ -15,8 +15,7 @@
   --muted: #59636c;     /* 薄い文字（日付や図の説明など、補足だけに使う） */
   --accent: #bf4a00;    /* 強調色（白い背景でも読めるように、濃いめのオレンジ） */
   --neon: #e6177a;      /* 名前のネオンの色 */
-  --header-height: 66px;                 /* 上のメニューの帯の高さ */
-  --clock-small: 30px;                   /* 右上の時計の大きさ */
+  --header-height: 54px;                 /* 上のメニューの帯の高さ */
 }
 
 /* ===== 全体 ===== */
@@ -24,7 +23,7 @@
 
 body {
   margin: 0;
-  background: url("images/circ-dot.png?v=2") top center / 852px 852px, var(--bg);   /* ドットの回路図を敷きつめる */
+  background: url("images/circ-dot-thin.png") top center / 852px 852px, var(--bg);   /* ドットの回路図を敷きつめる */
   image-rendering: pixelated;      /* 小さいドット絵を、ぼかさずに拡大する */
   color: var(--text);
   font-family: "Hiragino Sans", "Meiryo", sans-serif;
@@ -48,10 +47,10 @@ main {
   max-width: 1000px;
   margin: 0 auto 80px;
   padding: 8px 48px;
-  background: url("images/steel-dot.png?v=2") 0 0 / 256px 256px;   /* 鋼板のドット絵 */
+  background: url("images/steel-dot.png?v=2") 0 0 / 128px 128px;   /* 鋼板のドット絵 */
   box-shadow:
-    0 -4px 0 #ffffff, -4px 0 0 #f4f6f7,     /* 上と左の明るいふち */
-    4px 0 0 #aab2b8, 0 4px 0 #98a1a8,       /* 右と下の暗いふち */
+    0 -2px 0 #ffffff, -2px 0 0 #f4f6f7,     /* 上と左の明るいふち */
+    2px 0 0 #aab2b8, 0 2px 0 #98a1a8,       /* 右と下の暗いふち */
     12px 16px 0 rgba(40,60,50,0.14);            /* 影 */
 }
 
@@ -94,13 +93,13 @@ h2 {
   color: #ffffff;
   font: 16px "Dot", "Meiryo", monospace;
   text-decoration: none;
-  box-shadow: 0 4px 0 #7a2c00;
+  box-shadow: 0 2px 0 #7a2c00;
 }
 @media (max-width: 380px) {              /* 細いスマホでは、見出しと1行に収まるように小さくする */
   .section-head h2 { font-size: 28px; gap: 10px; }
   .see-all { padding: 8px 8px; font-size: 14px; }
 }
-.see-all:active { transform: translateY(4px); box-shadow: none; }
+.see-all:active { transform: translateY(2px); box-shadow: none; }
 .see-all:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
 /* 見出しの前の番号（小さなニキシー管を2本並べる。管の見た目は下の .tube と共通） */
@@ -140,12 +139,12 @@ h2 .nums .digit { animation: flicker-strong 5s steps(1) infinite; }
   gap: 28px;
   padding: 8px 24px;
   background: #ffffff;
-  border-bottom: 4px solid #2f9e5f;
+  border-bottom: 2px solid #2f9e5f;
   z-index: 10;
 }
 
 .logo {
-  margin-right: auto;      /* メニューと時計を右に寄せる */
+  margin-right: auto;      /* メニューを右に寄せる */
   color: var(--text);
   text-decoration: none;
 }
@@ -201,30 +200,12 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ===== ニキシー管 =====
    管の大きさは、親要素の font-size で決まる（大きさは em で書いてある）。
-   時計は上の --clock-small、見出しは h2 .nums の font-size を変えると拡大・縮小できる。 */
+   見出しは h2 .nums の font-size を変えると拡大・縮小できる。 */
 
-.nixie-clock {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 0.11em;
-  flex: none;
-  width: 6.9em;
-  height: 1.63em;
-  font-size: var(--clock-small);
-}
-
-/* 記事のページの右上に出す更新日（8本の管） */
+/* 記事のページの右上に出す更新日 */
 .updated { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .updated small { color: var(--muted); font: 14px "Dot", "Meiryo", monospace; }
-.nixie-date {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.08em;
-  font-size: 30px;          /* この値で管の大きさが決まる */
-  min-height: 1.63em;
-}
-.nixie-date .dot { width: 0.12em; height: 0.12em; margin: 0 0.02em 0.2em; background: #d95a08; }
+.updated time { color: var(--muted); font: 16px "Dot", "Meiryo", monospace; }
 
 /* ガラス管1本分。clip-path で、上の角を階段状に切ってドット絵の丸みにする */
 .tube {
@@ -279,12 +260,6 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   animation: flicker 7s infinite;    /* ときどきかすかにちらつく */
 }
 
-/* 数字が変わった瞬間に少し強く光る */
-.digit.flash { animation: flash 0.4s ease-out, flicker 7s infinite; }
-@keyframes flash {
-  from { filter: brightness(1.8); }
-  to   { filter: brightness(1); }
-}
 
 /* ちらつき（ほとんどの時間は一定で、たまに一瞬暗くなる） */
 @keyframes flicker {
@@ -339,12 +314,12 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 .card-list .card:only-child { max-width: 440px; }
 
-/* 記事の板に共通の見た目：4px のドットで立体的なふちを付ける */
+/* 記事の板に共通の見た目：2px の線で立体的なふちを付ける */
 .card, .panel, .skills li, .links a, .plate-figure, #about p, .work-page section > p:not(.tags) {
   background: var(--panel);
   box-shadow:
-    0 -4px 0 #c9d0d5, -4px 0 0 #c9d0d5,     /* 上と左のふち */
-    4px 0 0 #9aa4ab, 0 4px 0 #9aa4ab,       /* 右と下の少し濃いふち */
+    0 -2px 0 #c9d0d5, -2px 0 0 #c9d0d5,     /* 上と左のふち */
+    2px 0 0 #9aa4ab, 0 2px 0 #9aa4ab,       /* 右と下の少し濃いふち */
     8px 12px 0 rgba(40,60,50,0.14);         /* 板に落ちる影 */
 }
 
@@ -357,8 +332,8 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (hover: hover) {                /* スマホでは、触った後に光ったままになるので付けない */
   .see-all:hover { background: #d95a08; }
   .card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 -4px 0 var(--accent), -4px 0 0 var(--accent), 4px 0 0 var(--accent), 0 4px 0 var(--accent), 8px 16px 0 rgba(40,60,50,0.14);
+    transform: translateY(-2px);
+    box-shadow: 0 -2px 0 var(--accent), -2px 0 0 var(--accent), 2px 0 0 var(--accent), 0 2px 0 var(--accent), 8px 16px 0 rgba(40,60,50,0.14);
   }
 }
 
@@ -437,7 +412,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   height: 16px;
   margin-right: 4px;
   background: #e3e7e9;
-  outline: 4px solid #9aa4ab;
+  outline: 2px solid #9aa4ab;
 }
 .progress .bar span {
   display: block;
@@ -484,11 +459,11 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   background: var(--accent);
   color: #ffffff;
   font: 16px "Dot", "Meiryo", monospace;
-  box-shadow: 0 4px 0 #7a2c00;
+  box-shadow: 0 2px 0 #7a2c00;
   cursor: pointer;
 }
 .more-log:hover { background: #d95a08; }
-.more-log:active { transform: translateY(4px); box-shadow: none; }
+.more-log:active { transform: translateY(2px); box-shadow: none; }
 .more-log:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
 /* ===== スキル ===== */
@@ -593,11 +568,11 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   background: var(--accent);
   color: #ffffff;
   font-family: "Dot", "Meiryo", monospace;
-  box-shadow: 0 4px 0 #7a2c00;
+  box-shadow: 0 2px 0 #7a2c00;
   cursor: pointer;
 }
 .quiz button:hover { background: #d95a08; }
-.quiz button:active { transform: translateY(4px); box-shadow: none; }   /* 押し込む */
+.quiz button:active { transform: translateY(2px); box-shadow: none; }   /* 押し込む */
 .quiz button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 /* 押すと答えが開くボタン */
 .reveal { margin-top: 16px; }
@@ -607,7 +582,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   background: var(--accent);
   color: #ffffff;
   font-family: "Dot", "Meiryo", monospace;
-  box-shadow: 0 4px 0 #7a2c00;
+  box-shadow: 0 2px 0 #7a2c00;
   list-style: none;
   cursor: pointer;
 }
@@ -617,7 +592,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .quiz .result { flex-basis: 100%; min-height: 1.9em; margin: 0; }
 .quiz.wrong .result { color: #c02626; }
 .solved .result { color: #14733f; }
-.puzzles .solved { box-shadow: 0 -4px 0 #35b46e, -4px 0 0 #35b46e, 4px 0 0 #35b46e, 0 4px 0 #35b46e, 8px 12px 0 rgba(40,60,50,0.14); }   /* 正解すると枠が緑に光る */
+.puzzles .solved { box-shadow: 0 -2px 0 #35b46e, -2px 0 0 #35b46e, 2px 0 0 #35b46e, 0 2px 0 #35b46e, 8px 12px 0 rgba(40,60,50,0.14); }   /* 正解すると枠が緑に光る */
 .work-page section > p.score { font-family: "Dot", "Meiryo", monospace; font-size: 1.25rem; color: var(--accent); }
 .work-page section > p.score[hidden] { display: none; }
 
@@ -660,7 +635,7 @@ footer span { display: inline-block; }   /* 狭い画面では、この区切り
 
 /* ===== 少し狭い画面：メニューを2段目に回す ===== */
 @media (max-width: 860px) {
-  :root { --header-height: 100px; }
+  :root { --header-height: 88px; }
   .site-header { flex-wrap: wrap; row-gap: 4px; }
   nav { order: 1; width: 100%; display: flex; justify-content: space-between; white-space: nowrap; }
   nav a { margin-left: 0; }
@@ -671,11 +646,11 @@ footer span { display: inline-block; }   /* 狭い画面では、この区切り
   .hero h1 { font-size: min(48px, 12.5vw); }
   .hero p { padding: 4px 0; }
   h2, .work-title { font-size: 24px; }
-  :root { --clock-small: 22px; --header-height: 78px; }   /* 狭い画面では、右上の時計を小さくする */
+  :root { --header-height: 78px; }
   .site-header { padding: 6px 14px; column-gap: 10px; }
   .updated { gap: 5px; }
   .updated small { font-size: 11px; }
-  .nixie-date { font-size: min(20px, 5.2vw); }
+  .updated time { font-size: 13px; }
   nav a { font-size: 0.8rem; }
   main { margin: 0 8px 48px; padding: 8px 18px; }
 }
