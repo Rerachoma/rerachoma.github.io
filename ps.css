@@ -1,68 +1,171 @@
 /* ===== PowerShell 風の黒い画面 ===== */
+:root {
+  --bg: #0c0c0c;
+  --fg: #cccccc;
+  --dim: #808080;
+  --white: #f2f2f2;
+  --yellow: #f9f1a5;     /* コマンド名 */
+  --green: #16c60c;      /* 説明（# のあと）と、終わった工程 */
+  --cyan: #61d6d6;       /* 日付 */
+  --sel: #2a2d2e;        /* 選んでいる行 */
+}
 * { box-sizing: border-box; }
-html { background: #0c0c0c; }
+html { background: var(--bg); scroll-padding: 48px 0 40px; }
 body {
   margin: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 12px 16px;
-  background: #0c0c0c;
-  color: #cccccc;
-  font-family: "Consolas", "BIZ UDGothic", "MS Gothic", "Osaka-Mono", monospace;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Cascadia Mono", "Consolas", "BIZ UDGothic", "MS Gothic", "Osaka-Mono", monospace;
   font-size: 16px;
-  line-height: 1.45;
+  line-height: 1.5;
+  padding: 40px 0 28px;     /* 上のタブと下の帯の分をあける */
 }
-main { flex: 1; }
-p { margin: 0; white-space: pre; min-height: 1.45em; }
-p.wrap { white-space: pre-wrap; }                 /* 長い文は折り返す */
-a { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #777; }
-a:hover { text-decoration-color: #fff; }
-a:focus-visible, button:focus-visible { outline: 1px solid #fff; outline-offset: 1px; }
-.dim { color: #8a8a8a; }
-.title { color: #ffffff; }
+::selection { background: #3a5a7a; color: #fff; }
+
+/* 上のタブの帯 */
+.tabbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 40px;
+  padding: 0 8px;
+  background: #1f1f1f;
+  font: 13px "Segoe UI", "Meiryo", sans-serif;
+  color: #ddd;
+  user-select: none;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--bg);
+  border-radius: 8px 8px 0 0;
+}
+.tab .icon { font: 12px "Consolas", monospace; color: #bbb; }
+.tab .x { margin-left: 18px; color: #888; }
+.plus { height: 32px; line-height: 32px; padding: 0 8px; color: #888; }
+
+main { flex: 1; padding: 12px 18px 0; }
+p { margin: 0; white-space: pre; min-height: 1.5em; }
+p.wrap { white-space: pre-wrap; }
+p.in29 { white-space: pre-wrap; padding-left: 29ch; }   /* ls の題名と説明：Name の列にそろえる */
+p.in12 { white-space: pre-wrap; padding-left: 12ch; }   /* 記録の説明：題名にそろえる */
+a { color: var(--white); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #666; }
+a:hover { text-decoration-color: var(--white); }
+a:focus-visible { outline: 1px solid var(--white); outline-offset: 1px; }
+.dim { color: var(--dim); }
+.title { color: var(--white); }
+.c-cmd { color: var(--yellow); }
+.c-arg { color: var(--fg); }
+.c-head { color: #a0a0a0; }
+.c-ok { color: var(--green); }
+.c-date { color: var(--cyan); }
+
+/* 最初の大きな文字 */
+.logo {
+  display: block;
+  width: min(100%, 470px);
+  height: auto;
+  margin: 6px 0 16px;
+  fill: var(--white);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.25));
+}
 
 /* 点滅するカーソル */
 .cursor {
   display: inline-block;
   width: 0.6em;
-  height: 1.05em;
-  vertical-align: -0.15em;
-  background: #cccccc;
-  animation: blink 1s steps(1) infinite;
+  height: 1.1em;
+  vertical-align: -0.2em;
+  background: var(--fg);
+  animation: blink 1.06s steps(1) infinite;
 }
 @keyframes blink { 50% { opacity: 0; } }
 
 /* 選べるコマンドの一覧 */
-.menu { list-style: none; margin: 4px 0 0; padding: 0 0 0 2ch; }
+.menu { list-style: none; margin: 6px 0 0; padding: 0; }
 .menu button {
-  display: block;
-  padding: 1px 8px;
-  margin: 0 0 0 -8px;
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  max-width: 640px;
+  padding: 2px 10px 2px 0;
   border: 0;
+  border-left: 3px solid transparent;
   background: none;
-  color: #cccccc;
+  color: var(--fg);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.menu button:hover, .menu button:focus-visible { background: #cccccc; color: #0c0c0c; outline: none; }
-.menu .num { color: #8a8a8a; }
-.menu button:hover .num, .menu button:focus-visible .num { color: #0c0c0c; }
+.menu .num { width: 4ch; padding-left: 1ch; color: var(--dim); }
+.menu .num::before { content: " "; }
+.menu .cmdtxt { flex: none; width: 22ch; }
+.menu .note { color: var(--green); opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu button:focus { outline: none; }
+.menu button:focus, .menu button:hover { background: var(--sel); border-left-color: var(--white); }
+.menu button:focus .num::before { content: "›"; color: var(--white); }
+.menu button:focus .num { color: var(--white); }
 
-footer { margin-top: 32px; color: #6a6a6a; font-size: 12.5px; }
+/* 作品を選んでいるときの、右下のプレビュー */
+.preview {
+  position: fixed;
+  right: 24px;
+  bottom: 52px;
+  width: 300px;
+  padding: 10px;
+  background: #161616;
+  border: 1px solid #333;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.18s, transform 0.18s;
+  pointer-events: none;
+}
+.preview.on { opacity: 1; transform: none; }
+.preview img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 8px; background: #e9efe9; }
+.preview p { white-space: normal; font-size: 13px; min-height: 0; }
+
+footer { padding: 32px 18px 12px; color: #5c5c5c; font-size: 12.5px; }
 footer p { white-space: normal; }
 
-@media (max-width: 600px) {
-  body { font-size: 13.5px; padding: 10px; }
+/* 下の案内の帯 */
+.status {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 18px;
+  background: #1f1f1f;
+  color: #9a9a9a;
+  font-size: 12.5px;
+}
+.status b { color: #ddd; font-weight: normal; }
+.status .where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 999px) { .preview { display: none; } }
+@media (max-width: 640px) {
+  body { font-size: 13.5px; }
+  main { padding: 10px 10px 0; }
   p { white-space: pre-wrap; }
+  p.in29, p.in12 { padding-left: 2ch; }
+  .menu .cmdtxt { width: auto; margin-right: 1.5ch; }
+  .menu .note { display: none; }
+  .menu button { padding: 6px 10px 6px 0; }      /* 指で押しやすく */
+  .status span:first-child { display: none; }
+  .tab .x { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor { animation: none; }
-}
-p.in29 { white-space: pre-wrap; padding-left: 29ch; }   /* ls の題名と説明：Name の列にそろえる */
-p.in12 { white-space: pre-wrap; padding-left: 12ch; }   /* 記録の説明：題名にそろえる */
-@media (max-width: 600px) {
-  p.in29 { padding-left: 2ch; }
-  p.in12 { padding-left: 2ch; }
+  .preview { transition: none; }
 }

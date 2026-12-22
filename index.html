@@ -13,15 +13,14 @@
   <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="images/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="ps.css">
+  <link rel="stylesheet" href="ps.css?v=fd043063">
 </head>
 <body>
-  <main id="screen" aria-live="polite">
-    <p>Rerachoma Portfolio Shell</p>
-    <p>(C) 2026 れらっちょま　電子工作と回路設計をしている大学生です。作ったものをまとめています。</p>
-    <p class="dim">選ぶには、下の行をクリックするか、数字キーを押してください。</p>
-    <br>
-  </main>
+  <div class="tabbar" aria-hidden="true">
+    <span class="tab"><span class="icon">&gt;_</span>rerachoma@portfolio<span class="x">×</span></span><span class="plus">+</span>
+  </div>
+
+  <main id="screen" aria-live="polite"></main>
 
   <noscript><p>このページは JavaScript を使います。<a href="works/works-list.html">作品の一覧</a></p></noscript>
 
@@ -30,6 +29,10 @@
     <p>&copy; 2026 れらっちょま</p>
   </footer>
 
+  <div class="status" aria-hidden="true">
+    <span><b>↑↓</b> 選ぶ　<b>Enter</b> 決定　<b>1〜9</b> すぐ選ぶ</span><span class="where"></span>
+  </div>
+
 <script>
 // ===== 中身 =====
 // 文章を変えるときは、ここの文字を書きかえる。
@@ -37,17 +40,17 @@
 // 作品・その他のファイル（start で開く PDF 風のページ）
 const FILES = {
   "作品": [
-    { name: "nixie.pdf",       date: "2026/12/12", url: "works/nixie.html",       title: "ニキシー管時計",                  tags: "KiCad, IN-14, 170 V",
+    { name: "nixie.pdf", img: "images/card-nixie.webp",       date: "2026/12/12", url: "works/nixie.html",       title: "ニキシー管時計",                  tags: "KiCad, IN-14, 170 V",
       text: "ニキシー管6本を動かす基板を設計中。3.3 Vの信号で、170 Vがかかる管の数字を切り替えます。" },
-    { name: "boost.pdf",       date: "2026/12/12", url: "works/boost.html",       title: "昇圧回路（5 V → 10 V）",          tags: "LTspice, 電源回路, ESP32-S3",
+    { name: "boost.pdf", img: "images/card-boost.webp",       date: "2026/12/12", url: "works/boost.html",       title: "昇圧回路（5 V → 10 V）",          tags: "LTspice, 電源回路, ESP32-S3",
       text: "コイルに貯めたエネルギーで電圧を上げる回路。LTspiceで設計を確かめてから実際に組み、9.84 Vの出力を確認しました。" },
-    { name: "level-shift.pdf", date: "2026/12/14", url: "works/level-shift.html", title: "レベルシフト回路（3.3 V ⇔ 24 V）", tags: "LTspice, KiCad, TLP785",
+    { name: "level-shift.pdf", img: "images/card-shift.webp?v=3", date: "2026/12/14", url: "works/level-shift.html", title: "レベルシフト回路（3.3 V ⇔ 24 V）", tags: "LTspice, KiCad, TLP785",
       text: "人生初の電子回路制作。3.3 Vのマイコンと24 Vのシリンダーを、光で信号を渡すフォトカプラーでつなぐ回路。基板を設計し、実際に動かしました。" },
   ],
   "その他": [
-    { name: "puzzles.pdf", date: "2026/12/12", url: "works/puzzles.html", title: "自作謎解き",       tags: "謎解き, 全10問",
+    { name: "puzzles.pdf", img: "images/card-puzzle.webp", date: "2026/12/12", url: "works/puzzles.html", title: "自作謎解き",       tags: "謎解き, 全10問",
       text: "自分で考えて作った謎解き「毎日謎解き」の1〜10日目です。ぜひ挑戦してみてください。" },
-    { name: "videos.pdf",  date: "2026/12/14", url: "works/videos.html",  title: "過去に作った動画", tags: "動画, 料理",
+    { name: "videos.pdf", img: "images/card-video.webp",  date: "2026/12/14", url: "works/videos.html",  title: "過去に作った動画", tags: "動画, 料理",
       text: "タルトタタンを作りたかったです。" },
   ],
 };
@@ -93,10 +96,12 @@ const CONTACT = [
 
 // ===== ここから下は動きの部分 =====
 const screen = document.getElementById("screen");
+const where = document.querySelector(".status .where");
 const ROOT = "C:\\Rerachoma\\portfolio";
 let dir = "";                                   // 今いるフォルダ（"" は一番上）
 let busy = false;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
 
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const prompt = () => "PS " + ROOT + (dir ? "\\" + dir : "") + ">";
@@ -105,24 +110,43 @@ function out(html, cls) {
   if (cls) p.className = cls;
   p.innerHTML = html;
   screen.append(p);
+  return p;
 }
 const blank = () => screen.append(document.createElement("br"));
 
-// 選べるコマンド（今いるフォルダによって変わる）
+// コマンドに色を付ける（PowerShell と同じく、コマンド名は黄色）
+const paint = cmd => {
+  const [head, ...rest] = cmd.split(" ");
+  return `<span class="c-cmd">${esc(head)}</span>` + (rest.length ? " " + `<span class="c-arg">${esc(rest.join(" "))}</span>` : "");
+};
+
+// 最初に出す大きな文字（5行のドット文字）
+const LOGO = [
+  "████  █████ ████   ███   ████ █   █  ███  █   █  ███ ",
+  "█   █ █     █   █ █   █ █     █   █ █   █ ██ ██ █   █",
+  "████  ████  ████  █████ █     █████ █   █ █ █ █ █████",
+  "█  █  █     █  █  █   █ █     █   █ █   █ █   █ █   █",
+  "█   █ █████ █   █ █   █  ████ █   █  ███  █   █ █   █",
+];
+
+// 選べるコマンド（今いるフォルダによって変わる）。3つ目は右に出す説明
 function choices() {
   if (dir) {
-    const list = FILES[dir].map(f => ["start " + f.name, () => openFile(f)]);
-    return list.concat([["ls", () => ls()], ["cd ..", () => { dir = ""; }]]);
+    const list = FILES[dir].map(f => ["start " + f.name, () => openFile(f), f.title, f]);
+    return list.concat([
+      ["ls",    () => ls(),            "もう一度一覧を出す"],
+      ["cd ..", () => { dir = ""; },   "ひとつ上に戻る"],
+    ]);
   }
   return [
-    ["cd 作品",          () => { dir = "作品"; ls(); }],
-    ["cd その他",        () => { dir = "その他"; ls(); }],
-    ["cat 製作中.txt",   wip],
-    ["cat 記録.log",     log],
-    ["cat スキル.txt",   () => { SKILLS.forEach(s => out(esc(s))); }],
-    ["cat 自己紹介.txt", () => { ABOUT.forEach(s => s ? out(s) : blank()); }],
-    ["cat 連絡先.txt",   () => { CONTACT.forEach(([n, u]) => out(`${n.padEnd(8)}<a href="${u}">${u}</a>`)); }],
-    ["clear",            () => { screen.innerHTML = ""; }],
+    ["cd 作品",          () => { dir = "作品"; ls(); },   "作った電子回路"],
+    ["cd その他",        () => { dir = "その他"; ls(); }, "謎解きと動画"],
+    ["cat 製作中.txt",   wip,                              "今作っているもの"],
+    ["cat 記録.log",     log,                              "製作の記録"],
+    ["cat スキル.txt",   () => SKILLS.forEach(s => out("  " + esc(s))), "使える道具"],
+    ["cat 自己紹介.txt", () => ABOUT.forEach(s => s ? out(s, "wrap") : blank()), "わたしについて"],
+    ["cat 連絡先.txt",   () => CONTACT.forEach(([n, u]) => out(`${n.padEnd(9)}<a href="${u}">${u}</a>`, "wrap")), "GitHub・X・YouTube"],
+    ["clear",            () => { screen.innerHTML = ""; },  "画面を消す"],
   ];
 }
 
@@ -131,91 +155,103 @@ function ls() {
   blank();
   out("    ディレクトリ: " + esc(ROOT + "\\" + dir));
   blank();
-  out("Mode          LastWriteTime  Name");
-  out("----          -------------  ----");
+  out('<span class="c-head">Mode          LastWriteTime  Name</span>');
+  out('<span class="c-head">----          -------------  ----</span>');
   FILES[dir].forEach(f => {
     out(`-a----        ${f.date}     <a href="${f.url}">${f.name}</a>`);
     out(`<span class="title">${esc(f.title)}</span>  <span class="dim">[${esc(f.tags)}]</span>`, "in29");
     out(`<span class="dim">${esc(f.text)}</span>`, "in29");
   });
-  blank();
 }
 
-function openFile(f) {
-  out(`<span class="dim">${f.name} を開いています...</span>`);
-  setTimeout(() => location.href = f.url, calm ? 0 : 350);
+// start：開く前に、読み込み中の棒を少し見せる
+async function openFile(f) {
+  const p = out("");
+  for (let k = 0; k <= 20; k += calm ? 20 : 2) {
+    p.innerHTML = `<span class="dim">${f.name} を開いています </span>[${"#".repeat(k)}${" ".repeat(20 - k)}] ${k * 5}%`;
+    await wait(22);
+  }
+  location.href = f.url;
 }
 
 function wip() {
   const n = 24, done = WIP.steps.filter(s => s.done).length;
   const fill = Math.round(n * done / WIP.steps.length);
-  out(esc(WIP.title));
-  out("[" + "#".repeat(fill) + ".".repeat(n - fill) + "] " + Math.round(done / WIP.steps.length * 100) + "%");
-  WIP.steps.forEach(s => out((s.done ? "[x] " : "[ ] ") + esc(s.name), s.done ? "dim" : ""));
+  out(`<span class="title">${esc(WIP.title)}</span>`);
+  out(`<span class="c-ok">${"#".repeat(fill)}</span><span class="dim">${".".repeat(n - fill)}</span> ${Math.round(done / WIP.steps.length * 100)}%`);
+  WIP.steps.forEach(s => out(s.done ? `<span class="c-ok">[x]</span> <span class="dim">${esc(s.name)}</span>` : `[ ] ${esc(s.name)}`));
   out(esc(WIP.text), "wrap");
 }
 
 function log() {
   LOG.forEach(([d, t, x]) => {
-    out(`${d}  ${esc(t)}`);
+    out(`<span class="c-date">${d}</span>  ${esc(t)}`, "wrap");
     out(`<span class="dim">${esc(x)}</span>`, "in12");
   });
 }
 
+// 右下の小さなプレビュー（作品を選んでいるときだけ出す）
+const preview = document.createElement("aside");
+preview.className = "preview";
+preview.setAttribute("aria-hidden", "true");
+document.body.append(preview);
+function showPreview(f) {
+  if (!f) { preview.classList.remove("on"); return; }
+  preview.innerHTML = `<img src="${f.img}" alt=""><p class="title">${esc(f.title)}</p><p class="dim">${esc(f.tags)}</p>`;
+  preview.classList.add("on");
+}
+
 // プロンプトと、選べるコマンドの一覧を出す
 function showPrompt() {
-  const line = document.createElement("p");
-  line.className = "prompt";
-  line.innerHTML = esc(prompt()) + ' <span class="typed"></span><span class="cursor" aria-hidden="true"></span>';
-  screen.append(line);
+  where.textContent = prompt().slice(3, -1);
+  const line = out(esc(prompt()) + ' <span class="typed"></span><span class="cursor" aria-hidden="true"></span>', "prompt");
   const menu = document.createElement("ol");
   menu.className = "menu";
-  choices().forEach(([cmd, fn], i) => {
+  choices().forEach(([cmd, fn, note, file], i) => {
     const li = document.createElement("li");
     const b = document.createElement("button");
     b.type = "button";
-    b.innerHTML = `<span class="num">[${i + 1}]</span> ${esc(cmd)}`;
+    b.innerHTML = `<span class="num">${i + 1}</span><span class="cmdtxt">${paint(cmd)}</span><span class="note"># ${esc(note)}</span>`;
     b.addEventListener("click", () => run(cmd, fn));
+    b.addEventListener("focus", () => showPreview(file));
+    b.addEventListener("mouseenter", () => b.focus({ preventScroll: true }));
     li.append(b);
     menu.append(li);
   });
   screen.append(menu);
   menu.querySelector("button").focus({ preventScroll: true });
-  line.scrollIntoView({ block: "nearest" });
-  menu.scrollIntoView({ block: "nearest" });
+  requestAnimationFrame(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: calm ? "auto" : "smooth" }));
 }
 
 // コマンドを打ち込んで、結果を出す
-function run(cmd, fn, instant) {
+async function run(cmd, fn, instant) {
   if (busy) return;
   busy = true;
-  const menu = screen.querySelector(".menu");
+  showPreview(null);
+  screen.querySelector(".menu").remove();
   const line = screen.querySelector(".prompt:last-of-type");
-  menu.remove();
   const typed = line.querySelector(".typed");
-  let i = 0;
-  (function type() {
-    i = (instant || calm) ? cmd.length : i + 1;
-    typed.textContent = cmd.slice(0, i);
-    if (i < cmd.length) return setTimeout(type, 45);
-    line.querySelector(".cursor").remove();
-    line.classList.remove("prompt");
-    line.classList.add("done");
-    setTimeout(() => {
-      fn();
-      if (screen.lastElementChild && screen.lastElementChild.tagName !== "BR") blank();
-      busy = false;
-      if (!location.href.includes("works/")) showPrompt();
-    }, instant || calm ? 0 : 120);
-  })();
+  for (let i = 1; i <= cmd.length; i++) {
+    typed.innerHTML = paint(cmd.slice(0, i));
+    if (!instant) await wait(28 + Math.random() * 45);     // 打つ速さに少しむらを付ける
+  }
+  typed.innerHTML = paint(cmd);
+  line.querySelector(".cursor").remove();
+  line.classList.replace("prompt", "done");
+  if (!instant) await wait(140);
+  await fn();
+  if (location.pathname.includes("/works/")) return;
+  if (screen.lastElementChild && screen.lastElementChild.tagName !== "BR") blank();
+  busy = false;
+  showPrompt();
 }
 
 // 数字キーでも選べる。上下の矢印キーで選んで Enter でも動く
 addEventListener("keydown", e => {
   if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const bs = [...screen.querySelectorAll(".menu button")];
+  if (!bs.length) return;
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    const bs = [...screen.querySelectorAll(".menu button")];
-    if (!bs.length) return;
     e.preventDefault();
     const now = bs.indexOf(document.activeElement);
     const next = e.key === "ArrowDown" ? Math.min(bs.length - 1, now + 1) : Math.max(0, now - 1);
@@ -223,14 +259,49 @@ addEventListener("keydown", e => {
     return;
   }
   const k = Number(e.key);
-  const buttons = screen.querySelectorAll(".menu button");
-  if (k >= 1 && k <= buttons.length) buttons[k - 1].click();
+  if (k >= 1 && k <= bs.length) bs[k - 1].click();
 });
+// 画面のどこを押しても、選んでいる行から外れないようにする
+screen.addEventListener("mousedown", e => { if (!e.target.closest("a, button")) e.preventDefault(); });
 
-showPrompt();
-// 作品のページの「戻る」から来たときは、そのフォルダを開いた状態にする
-if (location.hash === "#works") run("cd 作品", () => { dir = "作品"; ls(); }, true);
-if (location.hash === "#others") run("cd その他", () => { dir = "その他"; ls(); }, true);
+// 起動：大きな文字と案内を、少しずつ出す（2回目からはすぐ出す）
+async function boot() {
+  const quick = sessionStorage.getItem("booted") || location.hash;
+  sessionStorage.setItem("booted", "1");
+  const step = ms => quick ? Promise.resolve() : wait(ms);
+  // 大きな文字は、マス目1つを四角1つにして SVG で描く（行ごとに少しずつ出す）
+  const NS = "http://www.w3.org/2000/svg";
+  const logo = document.createElementNS(NS, "svg");
+  logo.setAttribute("class", "logo");
+  logo.setAttribute("viewBox", `0 0 ${LOGO[0].length * 10} ${LOGO.length * 10}`);
+  logo.setAttribute("role", "img");
+  logo.setAttribute("aria-label", "RERACHOMA");
+  screen.append(logo);
+  for (const [y, row] of LOGO.entries()) {
+    [...row].forEach((c, x) => {
+      if (c === " ") return;
+      const r = document.createElementNS(NS, "rect");
+      Object.entries({ x: x * 10, y: y * 10, width: 9, height: 9 }).forEach(([k, v]) => r.setAttribute(k, v));
+      logo.append(r);
+    });
+    await step(70);
+  }
+  out('Rerachoma Portfolio Shell <span class="dim">v2.0</span>');
+  await step(120);
+  out("(C) 2026 れらっちょま", "dim");
+  blank();
+  await step(160);
+  out("電子工作と回路設計をしている大学生です。作ったものをまとめています。", "wrap");
+  await step(120);
+  out("下の行をクリックするか、数字キーで選んでください。", "dim wrap");
+  blank();
+  await step(200);
+  showPrompt();
+  // 作品のページの「戻る」から来たときは、そのフォルダを開いた状態にする
+  if (location.hash === "#works") run("cd 作品", () => { dir = "作品"; ls(); }, true);
+  if (location.hash === "#others") run("cd その他", () => { dir = "その他"; ls(); }, true);
+}
+boot();
 </script>
 </body>
 </html>
