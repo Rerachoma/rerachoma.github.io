@@ -18,6 +18,16 @@ a { color: var(--gold); text-underline-offset: 4px; }
 a:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 p { margin: 0 0 1em; }
 
+/* 店に入る演出。終わったら、木札が順に掛かる */
+#enter { position: fixed; z-index: 10; inset: 0; min-width: 100%; min-height: 100%; background: #0b1030; cursor: pointer; }
+#enter[hidden] { display: none; }
+.arrived #fuda button { animation: hang 0.36s steps(6) backwards; }
+.arrived #fuda button:nth-child(2) { animation-delay: 0.07s; }
+.arrived #fuda button:nth-child(3) { animation-delay: 0.14s; }
+.arrived #fuda button:nth-child(4) { animation-delay: 0.21s; }
+.arrived #fuda button:nth-child(5) { animation-delay: 0.28s; }
+@keyframes hang { from { transform: translateY(calc(var(--u) * -10)); opacity: 0; } 70% { transform: rotate(4deg); opacity: 1; } }
+
 /* 注文用紙 */
 #paper {
   position: fixed;

@@ -744,15 +744,135 @@
     hit(300 + fight.pos * 160, 0.04, 0.35);
   }
 
-  // 最初の1回だけ、あいさつをする
+  // ===== 店に入る演出（最初の1回だけ。画面を押すと飛ばせる） =====
+  // 夜の店先を描き、戸が開いて、のれんをくぐり、カウンターの席に着く
+  const gate = $("enter");
+  function marks(text) {                           // 文字をマス目に直す（16×16）
+    const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+    c.width = text.length * 16; c.height = 16;
+    g.font = '16px "Dot"'; g.fillStyle = "#fff"; g.fillText(text, 0, 14);
+    const d = g.getImageData(0, 0, c.width, 16).data, out = [];
+    for (let i = 0; i < c.width * 16; i++) if (d[i * 4 + 3] > 110) out.push([i % c.width, Math.floor(i / c.width)]);
+    return out;
+  }
+  function street(dw, dh, dx, dy, ground) {        // 店先の、動かない部分。戸の所は穴をあけておく
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const S = c.getContext("2d"), mid = W / 2, half = Math.min(W / 2 - 4, dw / 2 + (tall ? 30 : 74)), eave = dy - 44;
+    const NIGHT = ["#0b1030", "#11183f", "#19224f", "#232c5c", "#333665"].map(rgb), img = S.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {      // 夜空
+      const n = Math.min(3.99, y / ground * 4), lo = Math.floor(n), k = NIGHT[Math.min(4, lo + (n - lo > dither(x, y) ? 1 : 0))], i = (y * W + x) * 4;
+      img.data[i] = k[0]; img.data[i + 1] = k[1]; img.data[i + 2] = k[2]; img.data[i + 3] = 255;
+    }
+    S.putImageData(img, 0, 0);
+    for (let i = 0; i < 46; i++) box(S, noise(i) * W, noise(i + 60) * eave * 0.9, 1, 1, i % 3 ? "#8f9ad0" : "#ffffff");
+    const mx = W * (tall ? 0.8 : 0.86), my = Math.max(16, eave * 0.3); oval(S, mx, my, 9, 9, "#fff3c9"); oval(S, mx + 4, my - 2, 8, 8, "#10173b");
+    for (let i = 0, x = -6; x < W; i++) {          // となりの建物
+      const bw = 26 + noise(i + 5) * 30, bh = (ground - eave) * (0.75 + noise(i + 9) * 0.75);
+      box(S, x, ground - bh, bw, bh, i % 2 ? "#0e1330" : "#131939"); box(S, x, ground - bh, bw, 1, "#232b57");
+      for (let a = 5; a < bw - 6; a += 9) for (let b = 7; b < bh - 8; b += 12) box(S, x + a, ground - bh + b, 4, 5, noise(i * 40 + a * 3 + b) > 0.72 ? "#e8b659" : "#1b2247");
+      x += bw + 2;
+    }
+    const px0 = mid - half - (tall ? 2 : 26);      // 電柱と電線
+    if (px0 > 6) { box(S, px0, 10, 5, ground - 10, "#2a2c3f"); box(S, px0, 10, 1, ground - 10, "#474a66"); [18, 28].forEach(y => { box(S, px0 - 13, y, 31, 2, "#2a2c3f"); [-11, -4, 8, 15].forEach(k => box(S, px0 + k, y - 3, 2, 3, "#8d94b5")); }); box(S, px0 + 5, 36, 9, 14, "#3b3e57"); box(S, px0 + 5, 36, 9, 1, "#666b8d"); }
+    for (let k = 0; k < 3; k++) for (let x = 0; x < W; x++) { const t = x / W; box(S, x, 17 + k * 9 + Math.sin(Math.PI * ((t * 2) % 1)) * (7 + k * 2), 1, 1, "#070a1e"); }
+    // 店のかべ
+    box(S, mid - half, eave, half * 2, ground - eave, "#d8c29a");
+    for (let i = 0; i < half * 2; i++) if (noise(i) > 0.6) box(S, mid - half + i, eave + 14 + noise(i + 90) * (ground - eave - 50), 2, 1, "#c7ae84");
+    for (let x = mid - half; x < mid + half; x += 8) { box(S, x, ground - 34, 8, 34, "#5e3520"); box(S, x, ground - 34, 1, 34, "#3a1f12"); box(S, x + 1, ground - 34, 1, 34, "#7d4a2c"); }
+    box(S, mid - half, ground - 36, half * 2, 3, "#3f2314"); box(S, mid - half, ground - 36, half * 2, 1, "#8f5937");
+    [mid - half, mid + half - 5].forEach(x => { box(S, x, eave, 5, ground - eave, "#4a2817"); box(S, x, eave, 1, ground - eave, "#8f5937"); });
+    if (!tall) [-1, 1].forEach(q => {              // 明かりのついた格子窓
+      const ww = 38, wx = mid + q * (dw / 2 + 40) - ww / 2, wy = dy + 22, wh = 36;
+      box(S, wx - 3, wy - 3, ww + 6, wh + 6, "#4a2817"); box(S, wx, wy, ww, wh, "#ffc766"); box(S, wx, wy, ww, wh * 0.4, "#ffdf9a");
+      if (q > 0) { box(S, wx + 12, wy + 13, 12, wh - 13, "#d18a3c"); oval(S, wx + 18, wy + 10, 5, 5, "#d18a3c"); }   // 客の影
+      for (let k = 6; k < ww; k += 7) box(S, wx + k, wy, 2, wh, "#5e3520"); box(S, wx, wy + wh * 0.55, ww, 2, "#5e3520");
+    });
+    // かわら屋根
+    const ew = half + (tall ? 3 : 12);
+    for (let r = 0; r < 5; r++) { const w = ew - (4 - r) * 4, y = eave - 22 + r * 5; for (let x = mid - w; x < mid + w; x += 7) { const q = Math.min(7, mid + w - x); box(S, x, y, q, 5, "#39415c"); box(S, x, y, q, 1, "#69749a"); box(S, x, y, 1, 5, "#1e2438"); } }
+    box(S, mid - ew + 14, eave - 26, (ew - 14) * 2, 4, "#2b3249"); box(S, mid - ew + 14, eave - 26, (ew - 14) * 2, 1, "#7a86ad"); box(S, mid - ew, eave + 3, ew * 2, 3, "#2a160c"); box(S, mid - half, eave + 6, half * 2, 4, "rgba(30,12,4,0.45)");
+    // 看板
+    const sw = 112, sx = Math.round(mid - sw / 2), sy = eave + 9;
+    box(S, sx + 2, sy + 2, sw, 24, "rgba(30,12,4,0.5)"); box(S, sx, sy, sw, 24, "#7a4526"); box(S, sx, sy, sw, 1, "#c08350"); box(S, sx, sy + 23, sw, 1, "#3a1f12"); [6, 12, 18].forEach(y => box(S, sx + 2, sy + y, sw - 4, 1, "#6b3b20"));
+    marks("れらっちょま").forEach(([x, y]) => { box(S, sx + 9 + x, sy + 5 + y, 1, 1, "#2a120a"); box(S, sx + 8 + x, sy + 4 + y, 1, 1, "#ffe9b5"); });
+    // 道
+    box(S, 0, ground, W, H - ground, "#34364c"); box(S, 0, ground, W, 4, "#5c5f7a"); box(S, 0, ground, W, 1, "#8d90ab"); box(S, 0, ground + 4, W, 1, "#1d1f30");
+    for (let i = 0; i < W * (H - ground) / 60; i++) box(S, noise(i + 11) * W, ground + 6 + noise(i + 300) * (H - ground - 6), 1 + noise(i) * 3, 1, i % 2 ? "#2b2d42" : "#43465f");
+    // 戸のわくと、敷居。中は穴にする
+    box(S, dx - 4, dy - 4, dw + 8, ground - dy + 4, "#4a2817"); box(S, dx - 4, dy - 4, dw + 8, 1, "#8f5937"); box(S, dx - 4, dy - 4, 1, dh + 4, "#8f5937");
+    S.clearRect(dx, dy, dw, dh); box(S, dx - 6, ground - 1, dw + 12, 3, "#8d90ab");
+    return c;
+  }
+  async function enter() {
+    await Promise.race([document.fonts.load('16px "Dot"', "れらっちょまーめん丼"), new Promise(r => setTimeout(r, 1500))]);
+    if (gate.hidden) return;
+    letters(); draw();
+    const G = gate.getContext("2d"), view = document.createElement("canvas"), V = view.getContext("2d");
+    gate.width = view.width = W; gate.height = view.height = H; gate.style.width = px(W); gate.style.height = px(H);
+    const ground = Math.round(H * (tall ? 0.8 : 0.85)), dw = tall ? 92 : 104, dh = Math.min(tall ? 122 : 108, ground - 74), dx = Math.round(W / 2 - dw / 2), dy = ground - dh;
+    const still = street(dw, dh, dx, dy, ground), word = [..."らーめん"].map(marks), men = marks("丼");
+    const K = Math.max(W / dw, H / dh) * 1.25, r0 = Math.max(dw / W, dh / H), px0 = W / 2, py0 = dy + dh * 0.5, half = Math.min(W / 2 - 4, dw / 2 + (tall ? 30 : 74));
+    const ease = k => k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, part = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+    let quit = false; const skip = () => { quit = true; };
+    gate.addEventListener("pointerdown", skip); addEventListener("keydown", skip); addEventListener("resize", skip);
+    const t0 = performance.now();
+    await new Promise(done => (function frame() {
+      const t = performance.now() - t0, open = ease(part(t, 1100, 1750)), u = ease(part(t, 1550, 3100)), n = Math.floor(t / 110);
+      if (quit || t > 3100) return done();
+      if (n % 3 === 0) { tick = n; draw(); }
+      // 店先（戸・のれん・ちょうちん）
+      V.clearRect(0, 0, W, H);
+      V.save(); V.beginPath(); V.rect(dx, dy, dw, dh); V.clip();
+      [0, 1].forEach(q => {                        // 引き戸
+        const w = dw / 2, x = Math.round(dx + q * w + (q ? 1 : -1) * open * (w - 5));
+        box(V, x, dy, w, dh, "#5e3520"); box(V, x + 4, dy + 4, w - 8, dh * 0.7, "#ffd07a"); box(V, x + 4, dy + 4, w - 8, dh * 0.3, "#ffe3a6");
+        for (let k = 11; k < w - 6; k += 8) box(V, x + k, dy + 4, 2, dh * 0.7, "#5e3520"); box(V, x + 4, dy + dh * 0.38, w - 8, 2, "#5e3520");
+        box(V, x, dy, 1, dh, "#8f5937"); box(V, x + w - 1, dy, 1, dh, "#301a0f"); box(V, x + 4, dy + dh * 0.78, w - 8, dh * 0.16, "#4a2817"); box(V, q ? x + 5 : x + w - 8, dy + dh * 0.5, 3, 9, "#2a160c");
+      });
+      V.restore();
+      V.drawImage(still, 0, 0);
+      for (let k = 0; k < 26; k++) {               // 戸から道にもれる明かり
+        const w = (dw * (0.25 + open * 0.75)) + k * 2.2, y = ground + 5 + k;
+        if (y < H) box(V, W / 2 - w / 2, y, w, 1, `rgba(255,196,96,${(0.5 * (1 - k / 26)).toFixed(2)})`);
+      }
+      const away = part(u, 0.12, 0.6), cw = Math.round((dw + 8) / 4);    // のれん（くぐるときは左右に分かれる）
+      box(V, dx - 6, dy - 3, dw + 12, 2, "#c08350");
+      for (let i = 0; i < 4; i++) for (let y = 0; y < 34 * (1 - away * 0.35) * (1 - part(u, 0.45, 0.72)); y++) {
+        const sway = Math.round(Math.sin(n / 5 + i) * (y / 34) * 1.4 + (i - 1.5) * away * 24 * (y / 34)), x = dx - 4 + i * cw + sway, Y = dy - 1 + y;
+        box(V, x, Y, cw - 1, 1, y > 31 ? "#6e1512" : "#b52c23"); box(V, x, Y, 1, 1, "#e0594a"); box(V, x + cw - 6, Y, 2, 1, "#8f1d18");
+        word[i].forEach(([a, b]) => { if (b === y - 8) box(V, x + Math.round(cw / 2) - 9 + a, Y, 1, 1, "#fff3d6"); });
+      }
+      [-1, 1].forEach(q => {                       // 赤ちょうちん
+        const x = W / 2 + q * (dw / 2 + (tall ? 17 : 16)) + Math.round(Math.sin(n / 6 + q)), y = dy + 14;
+        if (W / 2 + dw / 2 + 28 > W) return;
+        V.globalAlpha = 0.13 + 0.03 * Math.sin(n / 3); oval(V, x, y, 23, 25, "#ff8a3c"); V.globalAlpha = 1;
+        box(V, x, y - 22, 1, 8, "#2a160c"); box(V, x - 5, y - 15, 11, 3, "#1c1014"); oval(V, x, y, 11, 13, "#d8352a"); oval(V, x - 3, y - 2, 6, 9, "#f2604a"); [-8, -3, 2, 7].forEach(k => box(V, x - 9, y + k, 18, 1, "#a8221a")); box(V, x - 5, y + 13, 11, 3, "#1c1014"); box(V, x, y + 16, 1, 5, "#ffd58a");
+        men.forEach(([a, b]) => box(V, x - 8 + a, y - 8 + b, 1, 1, "#fff3d6"));
+      });
+      for (let i = 0; i < 7; i++) { const k = (n / 24 + i / 7) % 1; box(V, W / 2 + half * 0.6 + Math.sin(n / 5 + i) * 4 + k * 6, dy - 72 - k * 38, 4 + k * 7, 4 + k * 3, `rgba(220,224,245,${(0.28 * (1 - k)).toFixed(2)})`); }   // 換気の湯気
+      // 近づいていく
+      const k = K ** u * (1 + 0.05 * part(t, 0, 1550)), r = Math.min(1, r0 * k), ox = px0, oy = py0 + (H / 2 - py0) * u;
+      G.imageSmoothingEnabled = false;
+      G.fillStyle = "#3b2114"; G.fillRect(0, 0, W, H);
+      G.drawImage(back, Math.round(ox - W * r / 2), Math.round(oy - H * r / 2), Math.ceil(W * r), Math.ceil(H * r));
+      G.fillStyle = `rgba(30,12,4,${(0.35 * (1 - u)).toFixed(2)})`; G.fillRect(0, 0, W, H);
+      G.drawImage(view, Math.round(ox - px0 * k), Math.round(oy - py0 * k), Math.ceil(W * k), Math.ceil(H * k));
+      requestAnimationFrame(frame);
+    })());
+    gate.removeEventListener("pointerdown", skip); removeEventListener("keydown", skip); removeEventListener("resize", skip);
+    document.body.classList.add("arrived");
+  }
+
+  // 最初の1回だけ、店に入って、あいさつを受ける
   async function welcome() {
     let seen = false;
     try { seen = sessionStorage.getItem("noren"); sessionStorage.setItem("noren", "1"); } catch {}
-    if (seen || calm || wanted()) return;
+    if (seen || calm || wanted()) { gate.hidden = true; return; }
     busy = true;
     now.blind = now.staff = 1;
     draw();
-    await pause(350);
+    try { await enter(); } finally { gate.hidden = true; }
+    await pause(200);
     talk("いらっしゃいませ！");
     await move({ bow: 1 }, 220);
     await pause(650);
