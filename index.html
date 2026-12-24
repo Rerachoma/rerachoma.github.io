@@ -13,14 +13,25 @@
   <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="images/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="ps.css?v=fd043063">
+  <link rel="stylesheet" href="ps.css?v=aeee3016">
 </head>
 <body>
-  <div class="tabbar" aria-hidden="true">
-    <span class="tab"><span class="icon">&gt;_</span>rerachoma@portfolio<span class="x">×</span></span><span class="plus">+</span>
+  <div class="tabbar">
+    <button type="button" class="tab on" id="tab-shell"><span class="icon" aria-hidden="true">&gt;_</span><span class="label">rerachoma@portfolio</span><span class="x" aria-hidden="true">×</span></button>
+    <div class="tab" id="tab-game" hidden><button type="button" class="name">ブロック崩し</button><button type="button" class="close" aria-label="ゲームを閉じる">×</button></div>
+    <button type="button" class="plus" id="plus" aria-label="新しいタブでゲームを開く" title="新しいタブ">+</button>
   </div>
 
   <main id="screen" aria-live="polite"></main>
+
+  <section id="game" aria-label="ブロック崩し" hidden>
+    <p class="g-score">ブロック <b id="score">0</b>　ボール <b id="lives">3</b>　<span class="dim">最高 <span id="best">0</span></span></p>
+    <div class="g-board">
+      <canvas id="board"></canvas>
+      <button type="button" id="cover"><span class="g-title"></span><span class="g-text"></span><span class="g-go"></span></button>
+    </div>
+    <p class="g-help dim">指を左右に動かすとバーが動きます</p>
+  </section>
 
   <noscript><p>このページは JavaScript を使います。<a href="works/works-list.html">作品の一覧</a></p></noscript>
 
@@ -30,7 +41,7 @@
   </footer>
 
   <div class="status" aria-hidden="true">
-    <span><b>↑↓</b> 選ぶ　<b>Enter</b> 決定　<b>1〜9</b> すぐ選ぶ</span><span class="where"></span>
+    <span class="keys"><b>↑↓</b> 選ぶ　<b>Enter</b> 決定　<b>1〜9</b> すぐ選ぶ</span><span class="where"></span>
   </div>
 
 <script>
@@ -248,7 +259,7 @@ async function run(cmd, fn, instant) {
 
 // 数字キーでも選べる。上下の矢印キーで選んで Enter でも動く
 addEventListener("keydown", e => {
-  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (screen.hidden || e.ctrlKey || e.altKey || e.metaKey) return;   // ゲームのタブを開いている間は動かさない
   const bs = [...screen.querySelectorAll(".menu button")];
   if (!bs.length) return;
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -303,5 +314,6 @@ async function boot() {
 }
 boot();
 </script>
+<script src="game.js?v=6ff462e4"></script>
 </body>
 </html>

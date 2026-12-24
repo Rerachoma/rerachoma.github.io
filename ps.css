@@ -46,12 +46,57 @@ body {
   gap: 10px;
   height: 32px;
   padding: 0 12px;
-  background: var(--bg);
+  border: 0;
   border-radius: 8px 8px 0 0;
+  background: none;
+  color: #999;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
 }
+.tab[hidden] { display: none; }
+.tab:hover { background: #2b2b2b; }
+.tab.on { background: var(--bg); color: #ddd; }
+.tab .name, .tab .close { height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.tab .close { width: 28px; margin-right: -8px; color: #888; }
+.tab .close:hover, .plus:hover { color: #fff; }
 .tab .icon { font: 12px "Consolas", monospace; color: #bbb; }
 .tab .x { margin-left: 18px; color: #888; }
-.plus { height: 32px; line-height: 32px; padding: 0 8px; color: #888; }
+.plus { height: 32px; min-width: 36px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: #aaa; font: 18px "Segoe UI", sans-serif; cursor: pointer; }
+.plus:hover { background: #333; }
+.tabbar button:focus-visible { outline: 1px solid var(--white); outline-offset: -2px; }
+
+/* 「+」で開くゲーム */
+#game { flex: 1; display: flex; flex-direction: column; align-items: center; margin: 0 12px; padding-top: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
+#game[hidden] { display: none; }
+.g-score { margin-bottom: 8px; }
+.g-score b { color: var(--white); font-weight: normal; }
+.g-board { position: relative; outline: 1px solid #444; }
+#board { display: block; }
+#cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  border: 0;
+  background: rgba(12, 12, 12, 0.8);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+#cover[hidden] { display: none; }
+#cover:focus { outline: none; }
+.g-title { color: var(--white); font-size: 1.4em; }
+.g-text { max-width: 32em; word-break: auto-phrase; }
+.g-text:empty { display: none; }
+.g-go { color: var(--yellow); }
+#cover:hover .g-go, #cover:focus-visible .g-go { background: var(--sel); }
+.g-help { display: none; }
+@media (hover: none) { .g-help { display: block; margin-top: 8px; } }
 
 main { flex: 1; padding: 12px 18px 0; }
 p { margin: 0; white-space: pre; min-height: 1.5em; }
@@ -164,6 +209,8 @@ footer p { white-space: normal; }
   .menu button { padding: 6px 10px 6px 0; }      /* 指で押しやすく */
   .status span:first-child { display: none; }
   .tab .x { display: none; }
+  .tab { min-width: 0; }
+  .tab .label { overflow: hidden; text-overflow: ellipsis; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor { animation: none; }
