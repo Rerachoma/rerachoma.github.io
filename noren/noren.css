@@ -38,12 +38,31 @@ p { margin: 0 0 1em; }
 #call span { position: absolute; top: calc(100% + var(--u) * 3); left: 50%; transform: translateX(-50%); padding: 0 4px; background: #efe3c6; color: #a3241d; line-height: 1.4; white-space: nowrap; }
 .served #call { visibility: visible; }
 
+/* 店の人：ここを何度もタップすると、腕相撲の勝負になる */
+#staff { position: fixed; z-index: 1; padding: 0; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+#fight { position: fixed; z-index: 6; inset: 0; display: flex; flex-direction: column; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+#fight[hidden] { display: none; }
+.fighting #paper, .fighting #call, .fighting #fuda { visibility: hidden; }
+#fight .top { display: flex; align-items: center; gap: 10px; width: min(100%, 640px); padding: 6px 10px; background: #1c0f0a; }
+#fight .pull { flex: 1; height: 20px; padding: 4px; background: #2d4a86; }
+#fight .pull span { display: block; height: 100%; width: 50%; background: #e23b2e; }
+#fight .foe { white-space: nowrap; }
+#fight .quit { width: 40px; height: 40px; }
+#fight .big { margin: auto 0 0; font-size: 64px; line-height: 1.2; color: #fff; text-shadow: 4px 0 #2b1509, -4px 0 #2b1509, 0 4px #2b1509, 0 -4px #2b1509, 4px 4px #2b1509, -4px 4px #2b1509, 4px -4px #2b1509, -4px -4px #2b1509; }
+#fight .note { margin: 0; padding: 0 10px; background: #1c0f0a; }
+#fight .note:empty { display: none; }
+#fight .choice { display: flex; gap: 12px; min-height: 48px; margin: 12px 0 max(24px, 5vh); }
+#fight button { padding: 0 18px; border: 0; background: #a3241d; color: #fbeecb; font: inherit; cursor: pointer; }
+#fight .choice button { min-height: 48px; }
+#fight .choice button + button, #fight .quit { background: #3a2115; }
+#fight .quit { padding: 0; }
+
 /* 店の人のせりふ */
-#say { position: fixed; z-index: 5; margin: 0; padding: 6px 14px; background: #fffaf0; color: #2b1509; box-shadow: 0 0 0 var(--u) #2b1509; white-space: nowrap; pointer-events: none; }
+#say { position: fixed; z-index: 7; margin: 0; padding: 6px 14px; background: #fffaf0; color: #2b1509; box-shadow: 0 0 0 var(--u) #2b1509; white-space: nowrap; pointer-events: none; }
 #say::before { content: ""; position: absolute; left: calc(var(--u) * -4); top: calc(var(--u) * 4); width: calc(var(--u) * 4); height: calc(var(--u) * 2); background: #2b1509; }
 #say[hidden] { display: none; }
 .tall #say { transform: translateX(-50%); }
-.tall #say::before { display: none; }
+.tall #say::before { left: calc(50% - var(--u) * 2); top: calc(var(--u) * -4); width: calc(var(--u) * 4); height: calc(var(--u) * 3); }
 .tall #call span { top: 50%; left: auto; right: calc(100% + var(--u) * 3); transform: translateY(-50%); }
 .served #paper { visibility: hidden; }
 

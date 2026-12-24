@@ -12,7 +12,7 @@
   ];
 
   const $ = id => document.getElementById(id);
-  const back = $("back"), front = $("front"), paper = $("paper"), nav = $("fuda"), serve = $("serve"), sheet = $("sheet"), body = $("body"), say = $("say"), tap = $("tap"), call = $("call");
+  const back = $("back"), front = $("front"), paper = $("paper"), nav = $("fuda"), serve = $("serve"), sheet = $("sheet"), body = $("body"), say = $("say"), tap = $("tap"), call = $("call"), staffHit = $("staff"), ring = $("fight");
   const B = back.getContext("2d"), F = front.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -98,10 +98,11 @@
 
     const [bx, by] = callAt(), put = (e, x, y, w, h) => { e.style.left = px(x); e.style.top = px(y); e.style.width = px(w); e.style.height = px(h); };
     put(call, bx, by, 26, 21);
+    put(staffHit, L, top0, R - L, desk - top0);
     put(tap, R + 14, desk - 64, 38, 88);
     tap.hidden = tall;
     say.style.left = px(cx + (tall ? 0 : 34));
-    say.style.top = px(top0 + (tall ? 36 : 38));
+    say.style.top = px(tall ? shape().neck + shape().v * 0.1 : top0 + 38);
 
     const sw = tall ? W * u - 16 : Math.min((big - 14) * u, 960);
     serve.style.width = sw + "px";
@@ -259,6 +260,15 @@
   }
 
   // 今の状態。blind：すだれ（0 下りている、1 上がっている）、staff：店の人（0〜1）、bow：おじぎ、side：丼が奥に来る、push：手前に出てくる、water：コップの水
+  // 腕相撲の相手（弱い順）。power は押してくる強さ。1秒に power ÷ PUSH 回より速く連打すると勝てる
+  const PUSH = 0.085;
+  const RIVALS = [
+    { name: "見習い", power: 0.34, cloth: ["#2d3b60", "#222d4b", "#43547f"], hello: "腕相撲で勝負だ！",       win: "ま、まいりました…。先輩、お願いします！", lose: "へへ、まだまだですね。" },
+    { name: "先輩",   power: 0.46, cloth: ["#2f5a45", "#213f31", "#4b8266"], hello: "後輩が世話になったな。", win: "やるじゃないか…。店長を呼んでくる！",     lose: "出直してきな。" },
+    { name: "店長",   power: 0.58, cloth: ["#3a3438", "#262226", "#5e555b"], beard: "#d9d4cc", hello: "……来なさい。",           win: "見事だ。のれんを金色にしておこう。",       lose: "百年早い。" },
+  ];
+  let jolt = 0, mad = 0, visit = false, visitTimer = 0, fight = null, champion = false;
+  try { champion = !!localStorage.getItem("noren-champion"); } catch {}
   const now = { item: null, blind: 0, staff: 0, bow: 0, side: 0, push: 0, water: 0 };
   let tick = 0, glyphs = null, pouring = false, pressed = false;
 
@@ -338,28 +348,87 @@
     B.putImageData(img, 0, 0);
   }
 
-  function drawStaff(x, small) {                  // 店の人。顔はのれんで見えない
-    const { bow, side, push } = now, dy = Math.round(bow * 7), y0 = top0 + dy, r = small / 2;
-    box(B, x - 25, y0, 50, desk - y0, "#2d3b60"); box(B, x + 17, y0, 8, desk - y0, "#222d4b"); box(B, x - 25, y0, 2, desk - y0, "#43547f");
-    for (let k = 0; k < 14; k++) { box(B, x - 14 + k, y0 + 26 + k, 3, 2, "#efe6d0"); box(B, x + 11 - k, y0 + 26 + k, 3, 2, "#d6ccb4"); }      // えり
-    box(B, x - 17, y0 + 42, 34, desk - y0, "#efe6d0"); box(B, x + 10, y0 + 42, 7, desk - y0, "#d3c8ae"); box(B, x - 17, y0 + 42, 34, 1, "#fffaf0");
-    [-15, 13].forEach(k => box(B, x + k, y0 + 28, 2, 15, "#d6ccb4"));
-    box(B, x - 25, y0 + 66, 50, 4, "#a3241d"); box(B, x - 25, y0 + 66, 50, 1, "#cf4a3b"); box(B, x - 25, y0 + 70, 50, 1, "#7a6d55");              // 前かけのひも
-    [0, 1, 2, 3, 4, 5, 6, 7].forEach(k => box(B, x - 8 + k * 2, y0 + 53 + [0, -2, 0, 2, 0, -2, 0, 0][k], 2, 2, "#31549a"));                       // 胸の抵抗マーク
-    [-6, 3].forEach(k => box(B, x + k, y0 + 76, 1, desk, "#d3c8ae"));
-    const hold = side * (1 - push), reach = 21 + (r - 20) * hold;
-    [-1, 1].forEach(s => {
-      const y1 = y0 + 28, y2 = desk - 20 + Math.round(bow * 3);
-      for (let y = y1; y < y2; y++) {
-        const k = (y - y1) / (y2 - y1), ax = x + s * (22 + (reach - 21) * k);
-        box(B, ax - 7, y, 14, 1, "#2d3b60"); box(B, ax - 7, y, 2, 1, "#43547f"); box(B, ax + 4, y, 3, 1, "#222d4b");
-      }
-      const hx = x + s * (reach + 1);
-      box(B, hx - 7, y2 - 3, 14, 3, "#efe6d0"); box(B, hx - 5, y2, 10, 11, "#e9b78f"); box(B, hx - 5, y2, 2, 11, "#f8d3b1"); box(B, hx - 5, y2 + 10, 10, 2, "#c98d66");
-      [-2, 1, 3].forEach(f => box(B, hx + f, y2 + 5, 1, 6, "#c98d66"));
+  // 店の人の体つき。のれんの下から机までの高さに合わせて、肩幅などを決める
+  function shape() {
+    const v = desk - top0 - 32, half = Math.min(v * 0.41, (R - L) * 0.37);
+    return { v, half, chin: top0 + 32 + v * 0.17, neck: top0 + 32 + v * 0.23, arm: half * 0.2 };
+  }
+  function drawStaff(x, small) {                  // 目はのれんでかくれて、口元だけ見える
+    const { bow, side, push } = now, who = RIVALS[fight ? fight.lv : 0], [C1, C2, C3] = who.cloth, { v, half: S, chin, neck, arm } = shape();
+    const dy = Math.round(bow * 8), ny = neck + dy, cy = chin + dy, SKIN = ["#e9b78f", "#c08660", "#f8d3b1"];
+    // 首と体（なで肩から胴へ）
+    box(B, x - S * 0.2, cy - 6, S * 0.4, ny - cy + 16, SKIN[1]);
+    for (let y = Math.round(ny); y < desk; y++) {
+      const k = (y - ny) / (v * 0.17), w = Math.round(k < 1 ? S * (0.24 + 0.6 * Math.sqrt(1 - (1 - k) ** 2)) : S * (0.84 - 0.1 * Math.min(1, (y - ny - v * 0.17) / (v * 0.4))));
+      box(B, x - w, y, w * 2, 1, C1); box(B, x - w, y, 2, 1, C3); box(B, x + w - S * 0.2, y, S * 0.2, 1, C2);
+    }
+    for (let k = 0; k < S * 0.42; k++) {          // えり
+      box(B, x - S * 0.24 + k * 0.56, ny + k, S * 0.48 - k * 1.12, 1, SKIN[0]);
+      box(B, x - S * 0.3 + k * 0.56, ny + k, 4, 2, "#efe6d0"); box(B, x + S * 0.3 - k * 0.56 - 4, ny + k, 4, 2, "#d6ccb4");
+    }
+    // 前かけ
+    const top = ny + v * 0.25, belt = ny + v * 0.5, aw = Math.round(S * 0.47);
+    [-1, 1].forEach(q => { for (let y = ny + v * 0.03; y < top + 1; y++) box(B, x + q * (S * 0.36 + (y - ny) * 0.12) - 2, y, 4, 1, q < 0 ? "#efe6d0" : "#d6ccb4"); });
+    box(B, x - aw, top, aw * 2, desk, "#efe6d0"); box(B, x + aw * 0.62, top, aw * 0.38, desk, "#d3c8ae"); box(B, x - aw, top, aw * 2, 1, "#fffaf0");
+    box(B, x - S * 0.76, belt, S * 1.52, 5, "#a3241d"); box(B, x - S * 0.76, belt, S * 1.52, 1, "#cf4a3b"); box(B, x - S * 0.76, belt + 5, S * 1.52, 1, "#7a6d55");
+    [-0.45, 0.1, 0.5].forEach(k => box(B, x + aw * k, belt + 7, 1, desk, "#d3c8ae"));
+    for (let k = 0; k < 24; k++) box(B, x - 12 + k, top + v * 0.11 + (k < 4 || k > 19 ? 0 : Math.abs((k + 2) % 8 - 4) - 2), 1, 2, "#31549a");   // 胸の抵抗マーク
+    // 顔（あごから口元）
+    const fw = Math.round(S * 0.36);
+    for (let y = top0; y < cy; y++) {
+      const k = Math.max(0, 1 - (cy - y) / (fw * 0.85)), w = Math.round(fw * Math.sqrt(1 - k * k * 0.75));
+      box(B, x - w, y, w * 2, 1, SKIN[0]); box(B, x - w, y, 2, 1, SKIN[2]); box(B, x + w - 4, y, 4, 1, SKIN[1]);
+    }
+    const my = Math.round(cy - 8), go = fight?.state === "go", angry = go || (!fight && mad > 4), sad = fight?.state === "end" && fight.pos > 0;
+    box(B, x - 1, my - 8, 4, 3, SKIN[1]); box(B, x - 2, my - 9, 3, 3, SKIN[2]);
+    if (who.beard) { box(B, x - 9, my - 4, 18, 4, who.beard); box(B, x - 7, cy - 3, 14, 5, who.beard); box(B, x - 4, cy + 2, 8, 3, who.beard); }
+    if (go) { box(B, x - 7, my - 2, 14, 5, "#5c2416"); box(B, x - 6, my - 1, 12, 3, "#fffdf3"); [-3, 0, 3].forEach(k => box(B, x + k, my - 1, 1, 3, "#bfb6a1")); }
+    else if (angry || sad) { box(B, x - 5, my, 10, 2, "#7a3420"); box(B, x - 7, my + 1, 2, 2, "#7a3420"); box(B, x + 5, my + 1, 2, 2, "#7a3420"); }
+    else if (!say.hidden) { box(B, x - 6, my - 1, 12, 2, "#5c2416"); box(B, x - 5, my + 1, 10, 2, "#c4483a"); box(B, x - 3, my + 3, 6, 1, "#5c2416"); }
+    else { box(B, x - 5, my + 1, 10, 2, "#7a3420"); box(B, x - 7, my, 2, 2, "#7a3420"); box(B, x + 5, my, 2, 2, "#7a3420"); }
+    if (!angry && !who.beard) [-1, 1].forEach(q => box(B, x + q * (fw - 6) - 2, my - 3, 5, 2, "#e89a7c"));
+    if (mad > 6 && !fight) drawMad(x + S * 0.62, top0 + 42);
+    // 腕：そでをまくって、ひじから先は素肌。勝負のときの利き腕は drawArms が描く
+    const hold = side * (1 - push), reach = S * 0.86 + (small / 2 - S * 0.86) * hold;
+    (fight ? [1] : [-1, 1]).forEach(q => {
+      const sx = x + q * (S * 0.78), sy = ny + v * 0.14, ex = x + q * S * 0.98, ey = ny + v * 0.44, hx = x + q * reach, hy = desk - 12;
+      limb(ex, ey, hx, hy, arm * 0.78, arm * 0.62, q < 0 ? SKIN : [SKIN[0], SKIN[1], SKIN[0]]);
+      limb(sx, sy, ex, ey, arm * 1.12, arm, [C1, C2, C3]);
+      limb(ex + (hx - ex) * 0.12, ey + (hy - ey) * 0.12, ex + (hx - ex) * 0.2, ey + (hy - ey) * 0.2, arm * 0.9, arm * 0.86, ["#efe6d0", "#d3c8ae", "#fffaf0"]);
+      box(B, hx - 6, hy - 1, 12, 11, SKIN[0]); box(B, hx - 6, hy - 1, 2, 11, SKIN[2]); box(B, hx - 6, hy + 9, 12, 2, SKIN[1]);
+      [-2, 1, 4].forEach(f => box(B, hx + f, hy + 4, 1, 6, SKIN[1]));
     });
   }
-
+  function drawMad(x, y) {                        // 怒りマーク
+    const k = Math.floor(tick / 2) % 2;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { box(B, x + a * (3 + k) - 1, y + b * (6 + k) - 1, 3, 3, "#e23b2e"); box(B, x + a * (6 + k) - 1, y + b * (3 + k) - 1, 3, 3, "#e23b2e"); box(B, x + a * (4 + k) - 1, y + b * (4 + k) - 1, 3, 3, "#e23b2e"); });
+  }
+  // 腕相撲の腕。相手は奥の左から、自分は手前の右から出す
+  function limb(x1, y1, x2, y2, r1, r2, [mid, dark, light]) {
+    const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1));
+    [[1.5, 1.5, 0, dark], [0, 0, 0, mid], [-0.35, -0.35, 0.55, light]].forEach(([ox, oy, cut, color]) => {
+      for (let i = 0; i <= n; i++) { const k = i / n, q = (r1 + (r2 - r1) * k) * (1 - cut); oval(B, x1 + (x2 - x1) * k + ox * (cut ? q * 2 : 1), y1 + (y2 - y1) * k + oy * (cut ? q * 2 : 1), q, q, color); }
+    });
+  }
+  function drawArms() {
+    const { pos, state } = fight, a = Math.max(-1, Math.min(1, pos)) * 1.3, low = H - desk, oy = desk + Math.min(46, low * 0.5), len = 50;
+    const shake = state === "go" ? Math.round((Math.random() - 0.5) * 2) : 0;
+    const hx = cx - Math.sin(a) * len * 1.05 + shake, hy = oy - Math.cos(a) * len, SKIN = ["#e9b78f", "#b97c56", "#fbdcbd"], MINE = ["#f0c39c", "#c08660", "#ffe5cb"];
+    const cloth = RIVALS[fight.lv].cloth, my = [cx + 22, oy + 26], { v, half, neck, arm } = shape(), his = [cx - 28, oy - 12];
+    oval(B, cx + 4, oy + 24, 46, 8, "rgba(30,12,4,0.35)"); oval(B, his[0], his[1] + 8, 18, 5, "rgba(30,12,4,0.35)");
+    limb(cx - half * 0.78, neck + v * 0.14, ...his, arm * 1.15, arm, cloth);
+    limb(...his, his[0] + (hx - his[0]) * 0.4, his[1] + (hy - his[1]) * 0.4, arm, arm * 0.95, cloth);
+    limb(his[0] + (hx - his[0]) * 0.4, his[1] + (hy - his[1]) * 0.4, hx - 2, hy, arm * 0.78, 6, SKIN);
+    oval(B, hx - 3, hy - 1, 10, 9, SKIN[1]); oval(B, hx - 4, hy - 2, 9, 8, SKIN[0]);
+    limb(cx + 74, H + 14, ...my, 13, 11, ["#a3241d", "#6e1512", "#cf4a3b"]);
+    limb(...my, my[0] + (hx - my[0]) * 0.55, my[1] + (hy - my[1]) * 0.55, 11, 9, ["#a3241d", "#6e1512", "#cf4a3b"]);
+    limb(my[0] + (hx - my[0]) * 0.6, my[1] + (hy - my[1]) * 0.6, hx + 3, hy + 2, 7, 6.5, MINE);
+    oval(B, hx + 3, hy + 2, 11, 9, MINE[1]); oval(B, hx + 2, hy + 1, 10, 8, MINE[0]); oval(B, hx, hy - 3, 6, 2.4, MINE[2]);
+    for (let i = 0; i < 4; i++) { box(B, hx - 8, hy - 5 + i * 4, 9, 3, MINE[0]); box(B, hx - 8, hy - 5 + i * 4, 9, 1, MINE[2]); box(B, hx - 8, hy - 2 + i * 4, 9, 1, MINE[1]); }
+    if (fight.mood > 0 && state === "go") drawMad(cx + half * 0.62, top0 + 42);
+    if (fight.mood < 0 && state === "go") [0, 1, 2].forEach(i => { const t = (tick / 6 + i / 3) % 1; box(B, cx + half * 0.45 + i * 6, top0 + 36 + t * 18, 2, 4, "#9ad4ea"); });
+    if (performance.now() - fight.hit < 90) for (let i = 0; i < 6; i++) { const t = i / 6 * 6.28 + tick; box(B, hx + Math.cos(t) * 17, hy + Math.sin(t) * 15, 3, 3, "#ffd58a"); }
+  }
   function drawBlind() {
     const { blind } = now, w = R - L, low = Math.round(top0 + 32 + (desk - top0 - 32) * (1 - blind)), roll = 6 + Math.round(blind * 7), end = low - roll;
     const SL = [["#d9b368", "#c1954c"], ["#cfa65a", "#b58a43"], ["#e2bd74", "#c79d55"], ["#c89f54", "#ad823d"]];
@@ -380,12 +449,13 @@
     else box(B, L, desk, w, 3, "rgba(30,12,4,0.4)");
   }
   function drawNoren() {
+    const N = champion ? ["#d9a52e", "#8f6312", "#ffe28a", "#b98620", "#4a1a10"] : ["#2a4080", "#18244a", "#4460ab", "#223469", "#fbf3dc"];   // 店長に勝つと金色
     const cloth = 24, x0 = cx - cloth * 3, long = tall ? 27 : 30, wind = now.blind > 0 && now.blind < 1 ? 2.6 : 0.9;
     box(B, x0 + 2, top0 + 4, cloth * 6, long + 1, "rgba(30,12,4,0.45)");
     for (let i = 0; i < 6; i++) for (let y = 0; y < long; y++) {
       const sway = y > 7 ? Math.round(Math.sin(tick / 5 + i * 0.9) * (y / long) * wind) : 0, x = x0 + i * cloth + sway, Y = top0 + 2 + y;
-      box(B, x, Y, cloth - 1, 1, y >= long - 2 ? "#18244a" : "#2a4080"); box(B, x, Y, 1, 1, "#4460ab"); box(B, x + cloth - 6, Y, 2, 1, "#223469"); box(B, x + cloth - 3, Y, 2, 1, "#1c2b58");
-      if (glyphs) glyphs[i].forEach(([gx, gy]) => { if (gy === y - 6) box(B, x + 3 + gx, Y, 1, 1, "#fbf3dc"); });
+      box(B, x, Y, cloth - 1, 1, y >= long - 2 ? N[1] : N[0]); box(B, x, Y, 1, 1, N[2]); box(B, x + cloth - 6, Y, 2, 1, N[3]); box(B, x + cloth - 3, Y, 2, 1, N[1]);
+      if (glyphs) glyphs[i].forEach(([gx, gy]) => { if (gy === y - 6) box(B, x + 3 + gx, Y, 1, 1, N[4]); });
     }
     box(B, L, top0, R - L, 3, "#8a5630"); box(B, L, top0, R - L, 1, "#c08350"); box(B, L, top0 + 3, R - L, 1, "rgba(20,8,2,0.5)");
   }
@@ -428,12 +498,13 @@
         const t = (tick / 22 + i / 8) % 1, x = (i % 2 ? L + 33 : R - 35) + Math.sin(tick / 5 + i) * 4;
         box(B, x - 3, desk - 54 - t * 40, 5 + t * 6, 4, `rgba(255,250,235,${(0.3 * (1 - t)).toFixed(2)})`);
       }
-      if (staff > 0) drawStaff(Math.round(L - small + (cx - L + small) * staff), small);
+      if (staff > 0) drawStaff(Math.round(L - small + (cx - L + small) * staff) + (performance.now() < jolt ? (tick % 2 ? 2 : -2) : 0), small);
       if (dish && push === 0) { dish.back(B); dish.front(B); }
       B.restore();
     }
     drawBlind();
     drawThings();
+    if (fight) drawArms();
     if (dish && push > 0) { dish.shade(B); dish.back(B); }
     drawNoren();
     if (dish && push > 0) {
@@ -452,6 +523,7 @@
     blind() { for (let i = 0; i < 9; i++) hit(1700 + i * 90, 0.02, 0.14, i * 0.036); },
     bowl() { hit(210, 0.14, 0.7); hit(1250, 0.12, 0.12, 0.01, "sine"); },
     call() { tone(784, 0.5, 0); tone(622, 0.8, 0.32); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 0.15 + i * 0.12, 0.12, "square")); },
     water() { for (let i = 0; i < 16; i++) hit(700 + noise(i) * 900 + i * 40, 0.05, 0.1, i * 0.055, "sine"); },
   };
   function hit(freq, len, vol, at = 0, type = "square") { tone(freq, len, at, vol * 0.35, type, freq * 0.5); }
@@ -513,8 +585,9 @@
 
   // 今の表示が、URL の # のあとと同じになるまで動かす
   async function go() {
-    if (busy) return;
+    if (busy || shown === wanted()) return;
     busy = true;
+    clearTimeout(visitTimer); visit = false; mad = 0;   // 注文が入ったら、呼び出しは終わり
     while (shown !== wanted()) {
       const route = wanted(), item = find(route), before = now.item;
       if (route && !item) { history.replaceState(null, "", location.pathname + location.search); continue; }
@@ -559,6 +632,118 @@
     busy = false;
   }
 
+  // ===== 店の人を何度もタップすると、腕相撲の勝負になる =====
+  const LINES = { 1: "はい、ご用ですか？", 3: "…なんでしょう？", 5: "あの、仕事中なんですが。", 8: "いいかげんにしてください！" };
+  const LIMIT = 11;                                // この回数で勝負になる
+  async function poke() {
+    if (now.item || fight) return;
+    mad++;
+    jolt = performance.now() + 120;
+    SOUND.wood();
+    clearTimeout(visitTimer);
+    visitTimer = setTimeout(leave, 3200);
+    if (busy) return;                              // 動いている間も、回数だけは数える
+    if (!visit) {                                  // すだれを叩くと、店の人が出てくる
+      busy = visit = true;
+      now.staff = 1;
+      SOUND.blind();
+      await move({ blind: 1 }, 380);
+      busy = false;
+      if (wanted() !== shown) return go();
+    }
+    const line = LINES[Math.max(...Object.keys(LINES).map(Number).filter(n => n <= mad))];
+    if (say.textContent !== line) talk(line);
+    draw();
+    if (mad >= LIMIT) challenge(0);
+  }
+  async function leave() {
+    if (busy || fight || !visit) { if (!visit) mad = 0; return; }
+    busy = true; visit = false; mad = 0;
+    talk("");
+    SOUND.blind();
+    await move({ blind: 0 }, 360);
+    now.staff = 0;
+    busy = false;
+    go();
+  }
+  const show = (title, text, ...buttons) => {      // 勝負の画面の文字とボタン
+    ring.querySelector(".big").textContent = title;
+    ring.querySelector(".note").textContent = text;
+    ring.querySelector(".choice").replaceChildren(...buttons.map(([label, fn]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label;
+      b.addEventListener("click", e => { e.stopPropagation(); fn(); });
+      return b;
+    }));
+    ring.querySelector(".choice button")?.focus({ preventScroll: true });
+  };
+  async function challenge(lv) {
+    clearTimeout(visitTimer);
+    busy = true;
+    const me = fight = { lv, pos: 0, state: "ready", mood: 0, hit: 0 };
+    document.body.classList.add("fighting");
+    ring.hidden = false;
+    ring.querySelector(".foe").textContent = RIVALS[lv].name;
+    ring.querySelector(".pull span").style.width = "50%";
+    show("", "");
+    talk("");
+    if (lv) { now.staff = 0; await move({ staff: 1 }, 420); }
+    if (fight !== me) return;
+    talk(RIVALS[lv].hello);
+    draw();
+    const beat = async (ms, title, text) => { if (fight === me) { show(title, text); SOUND.wood(); } for (let i = 0; i < ms / 50 && fight === me; i++) { draw(); await new Promise(r => setTimeout(r, 50)); } };
+    await beat(1500, "", "画面を連打！（キーボードは Space）");
+    talk(fight === me ? "" : say.textContent);
+    await beat(700, "3", "画面を連打！"); await beat(700, "2", "画面を連打！"); await beat(700, "1", "画面を連打！");
+    if (fight !== me) return;
+    show("はじめ！", ""); SOUND.call();
+    me.state = "go";
+    let last = performance.now(), t = 0, next = 1.6;
+    (function step() {
+      if (fight !== me) return;
+      const n = performance.now(), dt = Math.min(0.05, (n - last) / 1000);
+      last = n; t += dt;
+      if (t > 0.7 && ring.querySelector(".big").textContent) show("", "");
+      if (t > next) {                              // ときどき本気になったり、すきを見せたりする
+        me.mood = me.mood ? 0 : Math.random() < 0.5 ? 1 : -1;
+        next = t + (me.mood ? 0.9 : 1.1 + Math.random());
+        talk(me.mood > 0 ? "うおおお！" : me.mood < 0 ? "うっ、手が…" : "");
+      }
+      me.pos -= RIVALS[lv].power * [0.4, 1, 1.6][me.mood + 1] * dt;
+      ring.querySelector(".pull span").style.width = Math.max(0, Math.min(100, (me.pos + 1) * 50)) + "%";
+      if (Math.abs(me.pos) >= 1) finish(me); else setTimeout(step, 24);
+      draw();
+    })();
+  }
+  function finish(me) {
+    const won = me.pos > 0, foe = RIVALS[me.lv], boss = me.lv === RIVALS.length - 1;
+    me.state = "end"; me.pos = won ? 1 : -1; me.mood = 0;
+    SOUND.bowl(); if (won) SOUND.win();
+    if (won && boss) { champion = true; try { localStorage.setItem("noren-champion", "1"); } catch {} }
+    talk(won ? foe.win : foe.lose);
+    draw();
+    show(won ? (boss ? "全勝！" : "勝ち！") : "負け…", "");
+    setTimeout(() => {                             // 連打の勢いでボタンを押さないように、少し待つ
+      if (fight !== me) return;
+      const quit = ["やめる", stopFight];
+      show(won ? (boss ? "全勝！" : "勝ち！") : "負け…", "", ...(won && boss ? [["席に戻る", stopFight]] : won ? [[`${RIVALS[me.lv + 1].name}と勝負`, () => challenge(me.lv + 1)], quit] : [["もう一度", () => challenge(me.lv)], quit]));
+    }, 900);
+  }
+  function stopFight() {
+    fight = null; busy = false; visit = true;
+    ring.hidden = true;
+    document.body.classList.remove("fighting");
+    leave();
+    staffHit.focus({ preventScroll: true });
+  }
+  function shove() {                               // 1回の連打。速すぎる入力は数えない
+    if (!fight || fight.state !== "go") return;
+    const n = performance.now();
+    if (n - fight.hit < 45) return;
+    fight.hit = n; fight.pos += PUSH;
+    hit(300 + fight.pos * 160, 0.04, 0.35);
+  }
+
   // 最初の1回だけ、あいさつをする
   async function welcome() {
     let seen = false;
@@ -588,8 +773,14 @@
     nav.append(b);
   });
   sheet.querySelector(".down").addEventListener("click", e => { e.preventDefault(); location.hash = ""; });
-  addEventListener("keydown", e => { if (e.key === "Escape" && wanted()) location.hash = ""; });
-  addEventListener("hashchange", go);
+  addEventListener("keydown", e => { 
+    if (e.key === "Escape") { if (fight) stopFight(); else if (wanted()) location.hash = ""; }
+    else if (fight?.state === "go" && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) shove(); }
+  });
+  staffHit.addEventListener("click", poke);
+  ring.addEventListener("pointerdown", e => { if (!e.target.closest("button")) shove(); });
+  ring.querySelector(".quit").addEventListener("click", stopFight);
+  addEventListener("hashchange", () => fight ? stopFight() : go());
   addEventListener("resize", layout);
   // おまかせボタン：作品とその他から、どれか1つを出す
   call.addEventListener("click", () => {
