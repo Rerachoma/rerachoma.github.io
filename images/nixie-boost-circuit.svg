@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 480" width="1100" height="480">
+<style>text{font:600 16px "Segoe UI","Hiragino Sans",Meiryo,sans-serif;fill:#14523a}.v{font-weight:400;font-size:15px;fill:#3d6b56}.big{font-size:20px}.net{fill:#b5541c}</style>
+<rect width="1100" height="480" fill="#f1f7f3"/>
+<path d="M40 70L430 70M110 70L110 249.0M92 249.0L128 249.0M92 261.0L128 261.0M110 261.0L110 440M96 440L124 440M101 446L119 446M106 452L114 452M430 70q0-20 14-20t14 20q0-20 14-20t14 20q0-20 14-20t14 20H620M620 54L620 86L648 70L620 54M648 54L648 86M648 70L1060 70M220 170H370V350H220ZM295 70L295 170M295 350L295 380M281 380L309 380M286 386L304 386M291 392L299 392M370 205L486 205M370 300L520 300M370 330L410 330M220 220L180 220M220 310L190 310L190 340M190 340L190 364.0M172 364.0L208 364.0M172 376.0L208 376.0M190 376.0L190 400M176 400L204 400M181 406L199 406M186 412L194 412M486 180L486 230M496 176L496 194M496 196L496 214M496 216L496 234M496 185L520 185L520 70M496 225L520 225L520 300M496 205L520 205L520 225M506 200L497 205L506 210M520 300V346.0l8 4-16 8 16 8-16 8 16 8-16 8 8 4V440M506 440L534 440M511 446L529 446M516 452L524 452M690 70L690 249.0M672 249.0L708 249.0M672 261.0L708 261.0M690 261.0L690 440M676 440L704 440M681 446L699 446M686 452L694 452M790 70L790 249.0M772 249.0L808 249.0M772 261.0L808 261.0M790 261.0L790 440M776 440L804 440M781 446L799 446M786 452L794 452M900 70V101.0l8 4-16 8 16 8-16 8 16 8-16 8 8 4V180M900 180V211.0l8 4-16 8 16 8-16 8 16 8-16 8 8 4V290M900 290V341.0l8 4-16 8 16 8-16 8 16 8-16 8 8 4V440M886 440L914 440M891 446L909 446M896 452L904 452M900 290L870 290M900 290L1000 290M1000 70L1000 174.0M982 174.0L1018 174.0M982 186.0L1018 186.0M1000 186.0L1000 290" fill="none" stroke="#1f8a4c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<g fill="#1f8a4c"><circle cx="40" cy="70" r="4.5"/><circle cx="110" cy="70" r="4.5"/><circle cx="295" cy="70" r="4.5"/><circle cx="520" cy="70" r="4.5"/><circle cx="520" cy="300" r="4.5"/><circle cx="690" cy="70" r="4.5"/><circle cx="790" cy="70" r="4.5"/><circle cx="900" cy="70" r="4.5"/><circle cx="900" cy="290" r="4.5"/><circle cx="1000" cy="70" r="4.5"/><circle cx="1060" cy="70" r="4.5"/></g>
+<text x="40" y="54" text-anchor="start" class="big">12 V（USB-Cから）</text>
+<text x="134" y="254.0" text-anchor="start">C1</text>
+<text x="134" y="273.0" text-anchor="start" class="v">100 µF</text>
+<text x="472" y="38" text-anchor="middle">L1  47 µH</text>
+<text x="634" y="38" text-anchor="middle">D1  UF5404</text>
+<text x="295" y="255" text-anchor="middle" class="big">MAX1771</text>
+<text x="302" y="188" text-anchor="start" class="v">V+</text>
+<text x="302" y="344" text-anchor="start" class="v">GND</text>
+<text x="362" y="210" text-anchor="end" class="v">EXT</text>
+<text x="362" y="305" text-anchor="end" class="v">CS</text>
+<text x="362" y="335" text-anchor="end" class="v">FB</text>
+<text x="416" y="335" text-anchor="start" class="net">FB</text>
+<text x="228" y="225" text-anchor="start" class="v">SHDN</text>
+<text x="174" y="217" text-anchor="end" class="net">ESP32</text>
+<text x="228" y="315" text-anchor="start" class="v">REF</text>
+<text x="166" y="369.0" text-anchor="end">C3</text>
+<text x="166" y="388.0" text-anchor="end" class="v">0.1 µF</text>
+<text x="534" y="200" text-anchor="start">Q1</text>
+<text x="534" y="219" text-anchor="start" class="v">IRF740A</text>
+<text x="536" y="367.0" text-anchor="start">Rs1</text>
+<text x="536" y="386.0" text-anchor="start" class="v">0.05 Ω</text>
+<text x="714" y="254.0" text-anchor="start">C4</text>
+<text x="714" y="273.0" text-anchor="start" class="v">4.7 µF</text>
+<text x="814" y="254.0" text-anchor="start">C5</text>
+<text x="814" y="273.0" text-anchor="start" class="v">0.1 µF</text>
+<text x="916" y="122.0" text-anchor="start">R2</text>
+<text x="916" y="141.0" text-anchor="start" class="v">1 MΩ</text>
+<text x="916" y="232.0" text-anchor="start">R3</text>
+<text x="916" y="251.0" text-anchor="start" class="v">120 kΩ</text>
+<text x="916" y="362.0" text-anchor="start">R4</text>
+<text x="916" y="381.0" text-anchor="start" class="v">10 kΩ</text>
+<text x="864" y="295" text-anchor="end" class="net">FB</text>
+<text x="1024" y="179.0" text-anchor="start">C6</text>
+<text x="1024" y="198.0" text-anchor="start" class="v">47 pF</text>
+<text x="1060" y="54" text-anchor="end" class="big">170 V</text>
+</svg>

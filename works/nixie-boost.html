@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ニキシー管用の昇圧回路（12 V → 170 V） | れらっちょま</title>
+  <meta name="description" content="ニキシー管を光らせるために、USB-Cの12 Vを170 Vに上げる昇圧回路の設計記録です。">
+  <meta name="theme-color" content="#2b2b2b">
+  <!-- SNSにリンクを貼ったときに出る題名・説明・画像 -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="ニキシー管用の昇圧回路（12 V → 170 V） | れらっちょま">
+  <meta property="og:description" content="ニキシー管を光らせるために、USB-Cの12 Vを170 Vに上げる昇圧回路の設計記録です。">
+  <meta property="og:url" content="https://rerachoma.github.io/works/nixie-boost.html">
+  <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="../pdf.css">
+</head>
+<body class="work-page">
+  <a class="skip" href="#top">本文へ移動</a>
+
+  <header class="viewer-bar">
+    <a class="close" href="../index.html#works">← 戻る</a>
+    <span class="file">nixie-boost.pdf</span>
+    <span class="pageno"><span class="cur">1</span> / <span class="total">1</span></span>
+    <span class="zoom"><button type="button" data-z="-1" aria-label="縮小">−</button><span class="zv">100%</span><button type="button" data-z="1" aria-label="拡大">＋</button></span>
+  </header>
+
+  <main id="top">
+
+    <section>
+      <p class="doc-head"><span>nixie-boost.pdf</span><span>更新 <time datetime="2026-12-24">2026.12.24</time></span></p>
+      <h1 class="work-title">ニキシー管用の昇圧回路（12 V → 170 V）</h1>
+      <p class="tags"><span>MAX1771</span><span>KiCad</span><span>USB PD</span><span>設計中</span></p>
+      <figure class="plate-figure">
+        <a href="../images/nixie-boost-board.webp"><img src="../images/nixie-boost-board.webp" width="1700" height="559" alt="昇圧回路をのせた下段の基板。左に昇圧回路、中央上にUSB-C、中央下に5 Vの電源、右にESP32-S3のボードが並ぶ"></a>
+        <figcaption>下段の基板（KiCadのデータから描いた図）。1：USB-C、2：昇圧回路、3：5 Vの電源、4：ESP32-S3のボード（押すと大きく表示します）</figcaption>
+      </figure>
+      <p>ニキシー管時計の下段にのせる電源です。ニキシー管を光らせるには170 Vが必要なので、USB-Cから受け取った12 Vを、170 Vまで上げます。</p>
+      <p>回路と基板の配線が、ひと通りできました。部品はまだのせていないので、170 Vが出るかは未確認です。</p>
+    </section>
+
+    <section>
+      <h2>5 V → 10 Vの回路から変えたところ</h2>
+      <p>前に作った昇圧回路は、ブレッドボードに組んで5 Vを10 Vに上げるものでした。コイルに貯めたエネルギーで電圧を上げる仕組みは、今回も同じです。</p>
+      <div class="panel">
+        <table class="spec">
+          <tr><th scope="row"></th><td>前回</td><td>今回</td></tr>
+          <tr><th scope="row">電圧</th><td>5 V → 10 V</td><td>12 V → 170 V</td></tr>
+          <tr><th scope="row">スイッチの制御</th><td>ESP32-S3の信号</td><td>専用のIC（MAX1771）</td></tr>
+          <tr><th scope="row">出力電圧の調整</th><td>なし</td><td>ICが出力を見て自動で調整</td></tr>
+          <tr><th scope="row">トランジスタ</th><td>2SK4017</td><td>IRF740A（400 Vまで）</td></tr>
+          <tr><th scope="row">ダイオード</th><td>1N5819</td><td>UF5404（400 Vまで）</td></tr>
+          <tr><th scope="row">組み立て</th><td>ブレッドボード</td><td>プリント基板</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>仕組み</h2>
+      <figure class="plate-figure">
+        <a href="../images/nixie-boost-circuit.svg"><img src="../images/nixie-boost-circuit.svg" width="1100" height="480" loading="lazy" alt="MAX1771を使って12 Vを170 Vに上げる回路図"></a>
+        <figcaption>昇圧回路の主な部分（KiCadの回路図を描き直したもの）。同じ名前の「FB」どうしはつながっている（押すと大きく表示します）</figcaption>
+      </figure>
+      <ol class="flow">
+        <li class="panel"><h3>1. 12 Vを受け取る</h3><p>USB PDの充電器に、CH224Aというチップが「12 Vをください」と伝えます。どの電圧を頼むかは、抵抗1本（24 kΩ）で決まります。</p></li>
+        <li class="panel"><h3>2. 貯めて、放出する</h3><p>Q1がオンの間、コイルL1に電流が流れます。約2 AになるとMAX1771がQ1を切り、貯まったエネルギーがダイオードD1を通って出力へ出ていきます。</p></li>
+        <li class="panel"><h3>3. 170 Vに保つ</h3><p>出力を抵抗で小さく分けた電圧（FB）を、MAX1771が見ています。これが1.5 Vになるように、Q1の動きを調整します。</p></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>値の決め方</h2>
+      <h3>出力電圧</h3>
+      <p>R2とR3の合計1120 kΩと、R4の10 kΩで決まります。</p>
+      <p>1.5 V ×（1 + 1120 kΩ ÷ 10 kΩ）= 169.5 V</p>
+      <p>上側を1 MΩと120 kΩの2本に分けたのは、1本にかかる電圧を下げるためです。</p>
+      <h3>コイルの電流</h3>
+      <p>MAX1771は、Rs1の両端が約0.1 VになったところでQ1を切ります。</p>
+      <p>0.1 V ÷ 0.05 Ω = 2 A</p>
+      <h3>必要な電力</h3>
+      <p>管1本に2.5 mA、6本で15 mA流します。余裕を見て、170 V・20 mA（3.4 W）を目標にしました。</p>
+    </section>
+
+    <section>
+      <h2>途中で直したところ</h2>
+      <div class="panel">
+        <table class="spec">
+          <tr><th scope="row">C6</th><td>0.1 µF → 47 pF。データシートの指定は47〜220 pFで、大きすぎました。</td></tr>
+          <tr><th scope="row">Q1</th><td>IRF740 → IRF740A。Aの付かない品は、MAX1771で動かすにはゲートの電荷が大きすぎました。</td></tr>
+          <tr><th scope="row">Rs1</th><td>0.068 Ω → 0.05 Ω。0.068 Ωでは、基板の穴に合う市販品が見つかりませんでした。</td></tr>
+          <tr><th scope="row">ESP32-S3の穴</th><td>別のボードの寸法で作っていて、使うボードとピンの列の間隔が合いませんでした。上の図は、直す前のものです。</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>設計データ</h2>
+      <div class="panel">
+        <table class="spec">
+          <tr><th scope="row">入力</th><td>12 V（USB PD、CH224A）</td></tr>
+          <tr><th scope="row">出力</th><td>170 V・20 mA（目標）</td></tr>
+          <tr><th scope="row">制御IC</th><td>MAX1771</td></tr>
+          <tr><th scope="row">Q1 / D1</th><td>IRF740A / UF5404</td></tr>
+          <tr><th scope="row">L1</th><td>47 µH（ドーナツ型、2100LL-470-V）</td></tr>
+          <tr><th scope="row">C4〜C6</th><td>250 V以上に耐えるもの</td></tr>
+          <tr><th scope="row">5 Vの電源</th><td>R-78E5.0-1.0（ESP32-S3用）</td></tr>
+          <tr><th scope="row">基板</th><td>150.5 × 46.8 mm、2層（上段と同じ大きさ）</td></tr>
+        </table>
+      </div>
+      <p>次は、部品をのせて170 Vが出るかを確かめます。</p>
+      <p>※設計中で、動作は未確認です。170 Vは感電の危険があり、電源を切ったあともしばらくコンデンサに残ります。</p>
+      <p>※部品の値の計算と基板のチェックには、AI（Claude）も使いました。</p>
+    </section>
+  </main>
+  <p class="back"><a href="../index.html#works">← 作品一覧へ戻る</a></p>
+
+  <footer>
+    <p><span>このサイトの制作と文章の作成には、</span><span>AI（Claude）を使っています。</span><br>
+      <span>作品の設計・製作と謎解きは、</span><span>自分で行っています。</span></p>
+    <p>&copy; 2026 れらっちょま</p>
+  </footer>
+
+  <script src="../pdf.js?v=29624c06"></script>
+  <script src="../script.js?v=c907b499"></script>
+</body>
+</html>

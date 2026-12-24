@@ -7,6 +7,8 @@ const FILES = {
   "作品": [
     { name: "nixie.pdf", img: "images/card-nixie.webp",       date: "2026/12/12", url: "works/nixie.html",       title: "ニキシー管時計",                  tags: "KiCad, IN-14, 170 V",
       text: "ニキシー管6本を動かす基板を設計中。3.3 Vの信号で、170 Vがかかる管の数字を切り替えます。" },
+    { name: "nixie-boost.pdf", img: "images/card-nixie-boost.webp", date: "2026/12/24", url: "works/nixie-boost.html", title: "ニキシー管用の昇圧回路（12 V → 170 V）", tags: "MAX1771, KiCad, USB PD",
+      text: "ニキシー管を光らせる170 Vの電源を設計中。USB-Cの12 Vを、専用のICとコイルで上げます。" },
     { name: "boost.pdf", img: "images/card-boost.webp",       date: "2026/12/12", url: "works/boost.html",       title: "昇圧回路（5 V → 10 V）",          tags: "LTspice, 電源回路, ESP32-S3",
       text: "コイルに貯めたエネルギーで電圧を上げる回路。LTspiceで設計を確かめてから実際に組み、9.84 Vの出力を確認しました。" },
     { name: "level-shift.pdf", img: "images/card-shift.webp?v=3", date: "2026/12/14", url: "works/level-shift.html", title: "レベルシフト回路（3.3 V ⇔ 24 V）", tags: "LTspice, KiCad, TLP785",
@@ -31,11 +33,12 @@ const WIP = {
     { name: "プログラム", done: false },
     { name: "組み立て", done: false },
   ],
-  text: "管を載せる上段の基板は配線まで終わりました。次は、電源やマイコンをつなぐ下段の基板です。",
+  text: "上段に続いて、昇圧回路やマイコンをのせる下段の基板も、配線がひと通りできました。次は、部品をのせて170 Vが出るかを確かめます。",
 };
 
 // 製作記録（新しいものを上に足す）
 const LOG = [
+  ["2026-12-21", "下段の基板の配線がひと通りできた", "ニキシー管用の170 Vを作る昇圧回路と、USB-Cの電源、マイコンをのせる基板です。"],
   ["2026-12-12", "ニキシー管基板の配線が完了", "KiCadのチェックで、エラー0、未配線0になりました。"],
   ["2026-12-12", "このサイトを作り始めた", "ニキシー管と回路図をテーマに、自分の作品をまとめる場所を作りました。"],
   ["2026-10-04", "昇圧回路をシミュレーション", "LTspiceで、5 Vから約10.0 Vを作れることを確認しました。"],
