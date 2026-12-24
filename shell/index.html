@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>れらっちょま | 電子工作ポートフォリオ</title>
+  <meta name="description" content="れらっちょまの電子工作ポートフォリオ。ニキシー管時計や電源回路など、設計して作ったものをまとめています。">
+  <meta name="theme-color" content="#0c0c0c">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="れらっちょま | 電子工作ポートフォリオ">
+  <meta property="og:description" content="ニキシー管時計や電源回路など、設計して作ったものをまとめています。">
+  <meta property="og:url" content="https://rerachoma.github.io/shell/">
+  <meta property="og:image" content="https://rerachoma.github.io/images/ogp.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="../ps.css?v=aeee3016">
+</head>
+<body>
+  <div class="tabbar">
+    <button type="button" class="tab on" id="tab-shell"><span class="icon" aria-hidden="true">&gt;_</span><span class="label">rerachoma@portfolio</span><span class="x" aria-hidden="true">×</span></button>
+    <div class="tab" id="tab-game" hidden><button type="button" class="name">ブロック崩し</button><button type="button" class="close" aria-label="ゲームを閉じる">×</button></div>
+    <button type="button" class="plus" id="plus" aria-label="新しいタブでゲームを開く" title="新しいタブ">+</button>
+  </div>
+
+  <main id="screen" aria-live="polite"></main>
+
+  <section id="game" aria-label="ブロック崩し" hidden>
+    <p class="g-score">ブロック <b id="score">0</b>　ボール <b id="lives">3</b>　<span class="dim">最高 <span id="best">0</span></span></p>
+    <div class="g-board">
+      <canvas id="board"></canvas>
+      <button type="button" id="cover"><span class="g-title"></span><span class="g-text"></span><span class="g-go"></span></button>
+    </div>
+    <p class="g-help dim">指を左右に動かすとバーが動きます</p>
+  </section>
+
+  <noscript><p>このページは JavaScript を使います。<a href="../works/works-list.html">作品の一覧</a></p></noscript>
+
+  <footer>
+    <p>このサイトの制作と文章の作成には、AI（Claude）を使っています。作品の設計・製作と謎解きは、自分で行っています。</p>
+    <p>&copy; 2026 れらっちょま</p>
+  </footer>
+
+  <div class="status" aria-hidden="true">
+    <span class="keys"><b>↑↓</b> 選ぶ　<b>Enter</b> 決定　<b>1〜9</b> すぐ選ぶ</span><span class="where"></span>
+  </div>
+
+<script src="../content.js?v=1a3eb766"></script>
+<script>
+// ===== ここから下は動きの部分 =====
+const screen = document.getElementById("screen");
+const where = document.querySelector(".status .where");
+const ROOT = "C:\\Rerachoma\\portfolio";
+let dir = "";                                   // 今いるフォルダ（"" は一番上）
+let busy = false;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
+
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const prompt = () => "PS " + ROOT + (dir ? "\\" + dir : "") + ">";
+function out(html, cls) {
+  const p = document.createElement("p");
+  if (cls) p.className = cls;
+  p.innerHTML = html;
+  screen.append(p);
+  return p;
+}
+const blank = () => screen.append(document.createElement("br"));
+
+// コマンドに色を付ける（PowerShell と同じく、コマンド名は黄色）
+const paint = cmd => {
+  const [head, ...rest] = cmd.split(" ");
+  return `<span class="c-cmd">${esc(head)}</span>` + (rest.length ? " " + `<span class="c-arg">${esc(rest.join(" "))}</span>` : "");
+};
+
+// 最初に出す大きな文字（5行のドット文字）
+const LOGO = [
+  "████  █████ ████   ███   ████ █   █  ███  █   █  ███ ",
+  "█   █ █     █   █ █   █ █     █   █ █   █ ██ ██ █   █",
+  "████  ████  ████  █████ █     █████ █   █ █ █ █ █████",
+  "█  █  █     █  █  █   █ █     █   █ █   █ █   █ █   █",
+  "█   █ █████ █   █ █   █  ████ █   █  ███  █   █ █   █",
+];
+
+// 選べるコマンド（今いるフォルダによって変わる）。3つ目は右に出す説明
+function choices() {
+  if (dir) {
+    const list = FILES[dir].map(f => ["start " + f.name, () => openFile(f), f.title, f]);
+    return list.concat([
+      ["ls",    () => ls(),            "もう一度一覧を出す"],
+      ["cd ..", () => { dir = ""; },   "ひとつ上に戻る"],
+    ]);
+  }
+  return [
+    ["cd 作品",          () => { dir = "作品"; ls(); },   "作った電子回路"],
+    ["cd その他",        () => { dir = "その他"; ls(); }, "謎解きと動画"],
+    ["cat 製作中.txt",   wip,                              "今作っているもの"],
+    ["cat 記録.log",     log,                              "製作の記録"],
+    ["cat スキル.txt",   () => SKILLS.forEach(s => out("  " + esc(s))), "使える道具"],
+    ["cat 自己紹介.txt", () => ABOUT.forEach(s => s ? out(s, "wrap") : blank()), "わたしについて"],
+    ["cat 連絡先.txt",   () => CONTACT.forEach(([n, u]) => out(`${n.padEnd(9)}<a href="${u}">${u}</a>`, "wrap")), "GitHub・X・YouTube"],
+    ["start のれん",     () => { location.href = "../"; return new Promise(() => {}); }, "ラーメン屋の版（トップ）へ"],
+    ["clear",            () => { screen.innerHTML = ""; },  "画面を消す"],
+  ];
+}
+
+// ls：PowerShell の一覧の形で出す
+function ls() {
+  blank();
+  out("    ディレクトリ: " + esc(ROOT + "\\" + dir));
+  blank();
+  out('<span class="c-head">Mode          LastWriteTime  Name</span>');
+  out('<span class="c-head">----          -------------  ----</span>');
+  FILES[dir].forEach(f => {
+    out(`-a----        ${f.date}     <a href="../${f.url}">${f.name}</a>`);
+    out(`<span class="title">${esc(f.title)}</span>  <span class="dim">[${esc(f.tags)}]</span>`, "in29");
+    out(`<span class="dim">${esc(f.text)}</span>`, "in29");
+  });
+}
+
+// start：開く前に、読み込み中の棒を少し見せる
+async function openFile(f) {
+  const p = out("");
+  for (let k = 0; k <= 20; k += calm ? 20 : 2) {
+    p.innerHTML = `<span class="dim">${f.name} を開いています </span>[${"#".repeat(k)}${" ".repeat(20 - k)}] ${k * 5}%`;
+    await wait(22);
+  }
+  location.href = "../" + f.url;
+}
+
+function wip() {
+  const n = 24, done = WIP.steps.filter(s => s.done).length;
+  const fill = Math.round(n * done / WIP.steps.length);
+  out(`<span class="title">${esc(WIP.title)}</span>`);
+  out(`<span class="c-ok">${"#".repeat(fill)}</span><span class="dim">${".".repeat(n - fill)}</span> ${Math.round(done / WIP.steps.length * 100)}%`);
+  WIP.steps.forEach(s => out(s.done ? `<span class="c-ok">[x]</span> <span class="dim">${esc(s.name)}</span>` : `[ ] ${esc(s.name)}`));
+  out(esc(WIP.text), "wrap");
+}
+
+function log() {
+  LOG.forEach(([d, t, x]) => {
+    out(`<span class="c-date">${d}</span>  ${esc(t)}`, "wrap");
+    out(`<span class="dim">${esc(x)}</span>`, "in12");
+  });
+}
+
+// 右下の小さなプレビュー（作品を選んでいるときだけ出す）
+const preview = document.createElement("aside");
+preview.className = "preview";
+preview.setAttribute("aria-hidden", "true");
+document.body.append(preview);
+function showPreview(f) {
+  if (!f) { preview.classList.remove("on"); return; }
+  preview.innerHTML = `<img src="../${f.img}" alt=""><p class="title">${esc(f.title)}</p><p class="dim">${esc(f.tags)}</p>`;
+  preview.classList.add("on");
+}
+
+// プロンプトと、選べるコマンドの一覧を出す
+function showPrompt() {
+  where.textContent = prompt().slice(3, -1);
+  const line = out(esc(prompt()) + ' <span class="typed"></span><span class="cursor" aria-hidden="true"></span>', "prompt");
+  const menu = document.createElement("ol");
+  menu.className = "menu";
+  choices().forEach(([cmd, fn, note, file], i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = `<span class="num">${i + 1}</span><span class="cmdtxt">${paint(cmd)}</span><span class="note"># ${esc(note)}</span>`;
+    b.addEventListener("click", () => run(cmd, fn));
+    b.addEventListener("focus", () => showPreview(file));
+    b.addEventListener("mouseenter", () => b.focus({ preventScroll: true }));
+    li.append(b);
+    menu.append(li);
+  });
+  screen.append(menu);
+  menu.querySelector("button").focus({ preventScroll: true });
+  requestAnimationFrame(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: calm ? "auto" : "smooth" }));
+}
+
+// コマンドを打ち込んで、結果を出す
+async function run(cmd, fn, instant) {
+  if (busy) return;
+  busy = true;
+  showPreview(null);
+  screen.querySelector(".menu").remove();
+  const line = screen.querySelector(".prompt:last-of-type");
+  const typed = line.querySelector(".typed");
+  for (let i = 1; i <= cmd.length; i++) {
+    typed.innerHTML = paint(cmd.slice(0, i));
+    if (!instant) await wait(28 + Math.random() * 45);     // 打つ速さに少しむらを付ける
+  }
+  typed.innerHTML = paint(cmd);
+  line.querySelector(".cursor").remove();
+  line.classList.replace("prompt", "done");
+  if (!instant) await wait(140);
+  await fn();
+  if (location.pathname.includes("/works/")) return;
+  if (screen.lastElementChild && screen.lastElementChild.tagName !== "BR") blank();
+  busy = false;
+  showPrompt();
+}
+
+// 数字キーでも選べる。上下の矢印キーで選んで Enter でも動く
+addEventListener("keydown", e => {
+  if (screen.hidden || e.ctrlKey || e.altKey || e.metaKey) return;   // ゲームのタブを開いている間は動かさない
+  const bs = [...screen.querySelectorAll(".menu button")];
+  if (!bs.length) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const now = bs.indexOf(document.activeElement);
+    const next = e.key === "ArrowDown" ? Math.min(bs.length - 1, now + 1) : Math.max(0, now - 1);
+    bs[next].focus();
+    return;
+  }
+  const k = Number(e.key);
+  if (k >= 1 && k <= bs.length) bs[k - 1].click();
+});
+// 画面のどこを押しても、選んでいる行から外れないようにする
+screen.addEventListener("mousedown", e => { if (!e.target.closest("a, button")) e.preventDefault(); });
+
+// 起動：大きな文字と案内を、少しずつ出す（2回目からはすぐ出す）
+async function boot() {
+  const quick = sessionStorage.getItem("booted") || location.hash;
+  sessionStorage.setItem("booted", "1");
+  const step = ms => quick ? Promise.resolve() : wait(ms);
+  // 大きな文字は、マス目1つを四角1つにして SVG で描く（行ごとに少しずつ出す）
+  const NS = "http://www.w3.org/2000/svg";
+  const logo = document.createElementNS(NS, "svg");
+  logo.setAttribute("class", "logo");
+  logo.setAttribute("viewBox", `0 0 ${LOGO[0].length * 10} ${LOGO.length * 10}`);
+  logo.setAttribute("role", "img");
+  logo.setAttribute("aria-label", "RERACHOMA");
+  screen.append(logo);
+  for (const [y, row] of LOGO.entries()) {
+    [...row].forEach((c, x) => {
+      if (c === " ") return;
+      const r = document.createElementNS(NS, "rect");
+      Object.entries({ x: x * 10, y: y * 10, width: 9, height: 9 }).forEach(([k, v]) => r.setAttribute(k, v));
+      logo.append(r);
+    });
+    await step(70);
+  }
+  out('Rerachoma Portfolio Shell <span class="dim">v2.0</span>');
+  await step(120);
+  out("(C) 2026 れらっちょま", "dim");
+  blank();
+  await step(160);
+  out("電子工作と回路設計をしている大学生です。作ったものをまとめています。", "wrap");
+  await step(120);
+  out("下の行をクリックするか、数字キーで選んでください。", "dim wrap");
+  blank();
+  await step(200);
+  showPrompt();
+  // 作品のページの「戻る」から来たときは、そのフォルダを開いた状態にする
+  if (location.hash === "#works") run("cd 作品", () => { dir = "作品"; ls(); }, true);
+  if (location.hash === "#others") run("cd その他", () => { dir = "その他"; ls(); }, true);
+}
+try { sessionStorage.setItem("home", "shell"); } catch {}   // 記事のページの「戻る」を、この版に向ける
+boot();
+</script>
+<script src="../game.js?v=6ff462e4"></script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+/* ===== のれんの版 =====
+   --u はドット絵の1マスの大きさ（noren.js が画面に合わせて決める） */
+@font-face { font-family: "Dot"; src: url("dot.woff2") format("woff2"); font-display: swap; }
+:root {
+  --u: 3px;
+  --cream: #f3e6c8;
+  --gold: #ffd58a;
+  --nori: #15211a;
+  --line: #3c5143;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: #1c0f0a; color: var(--cream); font: 16px/1.75 "Dot", "BIZ UDGothic", "Meiryo", sans-serif; }
+canvas { position: fixed; top: 0; left: 0; image-rendering: pixelated; }
+#front { z-index: 4; pointer-events: none; }
+.sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+a { color: var(--gold); text-underline-offset: 4px; }
+a:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+p { margin: 0 0 1em; }
+
+/* 注文用紙 */
+#paper {
+  position: fixed;
+  z-index: 1;
+  padding: 10px 16px;
+  background: #efe3c6;
+  color: #33241a;
+  box-shadow: var(--u) var(--u) 0 rgba(0, 0, 0, 0.35);
+}
+#paper p { margin: 0; }
+#paper .how { color: #a3241d; }
+#paper a { color: #33241a; }
+#paper .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+#sound { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* おまかせボタンと給水（絵は noren.js が描く。ここは押せる範囲だけ） */
+#call, #tap { position: fixed; z-index: 2; padding: 0; border: 0; background: none; color: var(--cream); font: inherit; cursor: pointer; }
+#call span { position: absolute; top: calc(100% + var(--u) * 3); left: 50%; transform: translateX(-50%); padding: 0 4px; background: #efe3c6; color: #a3241d; line-height: 1.4; white-space: nowrap; }
+.served #call { visibility: visible; }
+
+/* 店の人のせりふ */
+#say { position: fixed; z-index: 5; margin: 0; padding: 6px 14px; background: #fffaf0; color: #2b1509; box-shadow: 0 0 0 var(--u) #2b1509; white-space: nowrap; pointer-events: none; }
+#say::before { content: ""; position: absolute; left: calc(var(--u) * -4); top: calc(var(--u) * 4); width: calc(var(--u) * 4); height: calc(var(--u) * 2); background: #2b1509; }
+#say[hidden] { display: none; }
+.tall #say { transform: translateX(-50%); }
+.tall #say::before { display: none; }
+.tall #call span { top: 50%; left: auto; right: calc(100% + var(--u) * 3); transform: translateY(-50%); }
+.served #paper { visibility: hidden; }
+
+/* 木札 */
+#fuda { position: fixed; z-index: 2; display: flex; }
+#fuda button {
+  position: relative;
+  flex: none;
+  padding: calc(var(--u) * 7) 0 0;
+  border: 0;
+  background-color: #d9ac6a;
+  box-shadow:
+    inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #a87840,
+    inset var(--u) var(--u) 0 #f0cd92,
+    var(--u) calc(var(--u) * 2) 0 rgba(0, 0, 0, 0.45);
+  color: #2b1509;
+  font: calc(var(--u) * 10)/1 "Dot", sans-serif;
+  writing-mode: vertical-rl;
+  text-align: center;
+  cursor: pointer;
+}
+#fuda button::before {            /* 釘にかかった穴 */
+  content: "";
+  position: absolute;
+  top: calc(var(--u) * 3);
+  left: calc(50% - var(--u));
+  width: calc(var(--u) * 2);
+  height: calc(var(--u) * 2);
+  background: #2b1509;
+}
+#fuda button { transform-origin: 50% calc(var(--u) * 4); background-image: linear-gradient(90deg, transparent 30%, rgba(150, 95, 40, 0.28) 30% 34%, transparent 34% 62%, rgba(150, 95, 40, 0.22) 62% 66%, transparent 66%); }
+#fuda button:hover { background-color: #e8c081; }
+@media (hover: hover) { #fuda button:hover { animation: swing 0.6s steps(8); } }
+@keyframes swing { 25% { transform: rotate(4deg); } 60% { transform: rotate(-3deg); } 85% { transform: rotate(1deg); } }
+#fuda button:active { transform: translateY(var(--u)); }
+#fuda button[aria-pressed="true"] {   /* 注文中は裏返って赤い札になる */
+  background-color: #a3241d;
+  color: #fbeecb;
+  box-shadow: inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #6e1512, inset var(--u) var(--u) 0 #cf4a3b;
+}
+#fuda button.flip { animation: flip 0.3s steps(6); }
+@keyframes flip { 50% { transform: scaleX(0.1); } }
+
+/* 丼に立つ海苔（記事） */
+#serve { position: fixed; z-index: 3; overflow: hidden; pointer-events: none; }
+#sheet { display: flex; flex-direction: column; height: 100%; transform: translateY(100%); pointer-events: auto; outline: none; }
+#sheet[hidden] { display: none; }
+.bar { flex: none; display: flex; justify-content: space-between; align-items: center; }
+.bar a { display: block; min-height: 40px; padding: 6px 14px; background: #a3241d; color: #fbeecb; text-decoration: none; }
+.bar a:hover { background: #c5362b; }
+.bar .up { background: #3a2115; }
+.bar .up:hover { background: #55331f; }
+.bar .up:empty { visibility: hidden; }
+#body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #6d8a75 transparent; }
+.nori {
+  padding: 20px 22px calc(var(--u) * 16);
+  background: var(--nori) repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 var(--u), transparent var(--u) calc(var(--u) * 4));
+  box-shadow: inset 0 0 0 var(--u) #2c4235;
+  --a: var(--u); --b: calc(var(--u) * 2);
+  clip-path: polygon(0 var(--b), var(--a) var(--b), var(--a) var(--a), var(--b) var(--a), var(--b) 0, calc(100% - var(--b)) 0, calc(100% - var(--b)) var(--a), calc(100% - var(--a)) var(--a), calc(100% - var(--a)) var(--b), 100% var(--b), 100% 100%, 0 100%);
+}
+#sheet::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 14); background: linear-gradient(transparent, rgba(6, 12, 8, 0.9)); pointer-events: none; }
+#body.many { padding-bottom: 0; }
+#body.one .nori { min-height: 100%; }
+#body.many { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: calc(var(--u) * 3); align-items: stretch; }
+.item { display: block; padding: calc(var(--u) * 4); color: var(--cream); text-decoration: none; }
+.item:nth-child(even) { margin-top: calc(var(--u) * 5); }
+.item img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #e9efe9; outline: var(--u) solid #0b120e; }
+.item:hover img { outline-color: var(--gold); }
+.item h2 { margin: 12px 0 6px; font-size: 16px; line-height: 1.5; color: var(--gold); }
+.item h2 { word-break: auto-phrase; }
+.item p { margin: 0 0 8px; }
+.item .go { text-decoration: underline; text-underline-offset: 4px; color: var(--gold); }
+.item:hover { background-color: #1f3026; }
+
+.nori h1, .nori h2, .nori h3 { font-weight: normal; color: var(--gold); line-height: 1.5; }
+.nori h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.35; }
+.nori h2 { margin: 0 0 12px; font-size: 24px; }
+.nori h3 { margin: 0 0 4px; font-size: 16px; }
+.nori section + section { margin-top: 36px; padding-top: 28px; border-top: 2px dashed var(--line); }
+.dim { color: #a9b8a6; }
+.date { color: #8fd3c0; }
+dl { margin: 0; }
+dt { margin-top: 14px; }
+dd { margin: 0; color: #c9cfb9; }
+.steps { list-style: none; margin: 12px 0; padding: 0; }
+.steps .ok { color: #a9b8a6; }
+.steps b { font-weight: normal; color: #8fd3c0; }
+.gauge { height: calc(var(--u) * 5); padding: var(--u); background: #0b120e; }
+.gauge span { display: block; height: 100%; background: #e0a33e; }
+.links { list-style: none; margin: 0; padding: 0; }
+.links a { display: block; padding: 12px 0; border-bottom: 2px dashed var(--line); overflow-wrap: anywhere; }
+
+/* works/ の記事の部品 */
+.doc-head { display: none; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags span { padding: 0 8px; background: #2a3d31; }
+.plate-figure { margin: 20px 0; }
+.nori figure img, .nori figure svg, .puzzles img, .video video { outline: var(--u) solid #0b120e; }
+.nori figure img, .nori figure svg, .puzzles img { display: block; width: 100%; height: auto; background: #fff; }
+figcaption { margin-top: 6px; color: #a9b8a6; }
+.photo-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.photo-pair .plate-figure { margin: 0; }
+.flow, .puzzles { list-style: none; margin: 0; padding: 0; }
+.flow .panel { margin-bottom: 14px; }
+.spec { width: 100%; margin-bottom: 16px; border-collapse: collapse; }
+.spec th, .spec td { padding: 8px; text-align: left; vertical-align: top; font-weight: normal; border-bottom: 2px solid #2a3d31; }
+.spec th { width: 38%; color: #a9b8a6; }
+.video video { display: block; width: 100%; height: auto; margin: 10px 0; background: #000; }
+.puzzles > li { padding: 24px 0; border-top: 2px dashed var(--line); }
+.quiz { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.quiz input { flex: 1; min-width: 0; height: 44px; padding: 0 10px; border: 0; border-radius: 0; background: #efe3c6; color: #22160f; font: inherit; }
+.quiz button, .reveal summary { padding: 8px 18px; border: 0; background: #a3241d; color: #fbeecb; font: inherit; cursor: pointer; }
+.quiz .result { flex-basis: 100%; min-height: 1.75em; margin: 0; }
+.quiz.wrong .result { color: #ff9c8a; }
+.solved .result, .reveal p { color: #8fe0a0; }
+.reveal summary { display: inline-block; margin-top: 12px; list-style: none; }
+.reveal summary::-webkit-details-marker { display: none; }
+.reveal p { margin: 12px 0 0; }
+
+@media (max-aspect-ratio: 1/1) {
+  .nori { padding: 16px 16px calc(var(--u) * 16); }
+  .item { padding: calc(var(--u) * 5); }
+  .item:nth-child(even) { margin-top: 0; }
+  .served #fuda, .served #call { visibility: hidden; }   /* スマホでは丼と記事が画面いっぱいに出る */
+  .nori h1 { font-size: 24px; }
+  .nori h2 { font-size: 16px; }
+  .nori:not(.item) h2::before { content: "■ "; color: #e0a33e; }
+}
+@media (prefers-reduced-motion: reduce) { #fuda button.flip { animation: none; } }

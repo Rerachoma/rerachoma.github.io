@@ -1,0 +1,626 @@
+// ===== のれんの版 =====
+// 木札を押す → すだれが上がる → 丼が出てくる → すだれが下りる → 丼から海苔（記事）が立ち上がる。
+// 文章は content.js、作品の記事は works/ のページをそのまま読みこむ。
+(() => {
+  // ----- 木札（増やすときは1行足す）。soup はスープの色、top は具 -----
+  const MENU = [
+    { id: "works",   name: "作品",     soup: "#dcb476", top: ["chip", "egg", "resistor"], html: () => list("作品") },
+    { id: "others",  name: "その他",   soup: "#c98a45", top: ["naruto", "egg", "pork"],   html: () => list("その他") },
+    { id: "log",     name: "製作記録", soup: "#a8642f", top: ["egg", "resistor", "pork"], html: log },
+    { id: "about",   name: "自己紹介", soup: "#e2c98c", top: ["pork", "naruto", "egg"],   html: about },
+    { id: "contact", name: "連絡先",   soup: "#c4482a", top: ["led", "naruto", "egg"],   html: contact },
+  ];
+
+  const $ = id => document.getElementById(id);
+  const back = $("back"), front = $("front"), paper = $("paper"), nav = $("fuda"), serve = $("serve"), sheet = $("sheet"), body = $("body"), say = $("say"), tap = $("tap"), call = $("call");
+  const B = back.getContext("2d"), F = front.getContext("2d");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const local = window.NOREN_LOCAL || {};         // お試し用の1ファイル版だけで使う
+
+  // ===== 記事の中身 =====
+  function list(dir) {
+    const id = dir === "作品" ? "works" : "others";
+    return FILES[dir].map(f => `<a class="nori item" href="#${id}/${f.name.replace(".pdf", "")}">
+      <img src="${pic(f.img)}" alt=""><h2>${esc(f.title)}</h2><p>${esc(f.text)}</p><span class="go">読む</span></a>`).join("");
+  }
+  function pic(path) { return local[path.split("?")[0]] || path; }
+  function log() {
+    const n = WIP.steps.filter(s => s.done).length, p = Math.round(n / WIP.steps.length * 100);
+    return `<div class="nori"><section><h2>製作中：${esc(WIP.title)} ${p}%</h2><div class="gauge"><span style="width:${p}%"></span></div>
+      <ul class="steps">${WIP.steps.map(s => s.done ? `<li class="ok"><b>済</b> ${esc(s.name)}</li>` : `<li>・ ${esc(s.name)}</li>`).join("")}</ul><p>${esc(WIP.text)}</p></section>
+      <section><h2>製作記録</h2><dl>${LOG.map(([d, t, x]) => `<dt><span class="date">${d}</span><br>${esc(t)}</dt><dd>${esc(x)}</dd>`).join("")}</dl></section></div>`;
+  }
+  function about() {
+    return `<div class="nori"><section><h2>自己紹介</h2>${ABOUT.filter(s => s).map(s => `<p>${s}</p>`).join("")}</section>
+      <section><h2>使える道具</h2><p>${SKILLS.map(esc).join("<br>")}</p></section>
+      <section class="dim"><p>このサイトの制作と文章の作成には、AI（Claude）を使っています。作品の設計・製作と謎解きは、自分で行っています。</p><p>&copy; 2026 れらっちょま</p></section></div>`;
+  }
+  function contact() {
+    return `<div class="nori"><h2>連絡先</h2><ul class="links">${CONTACT.map(([n, u]) => `<li><a href="${u}">${n}<br><span class="dim">${u.replace("https://", "")}</span></a></li>`).join("")}</ul></div>`;
+  }
+  // works/ のページから本文だけを取り出す。取れないとき（ファイルを直接開いたときなど）は、そのページへ移る
+  async function article(name) {
+    const file = [...FILES["作品"], ...FILES["その他"]].find(f => f.name === name + ".pdf");
+    if (!file) return null;
+    try {
+      const text = local[file.url] || await get(file.url);
+      const page = new DOMParser().parseFromString(text, "text/html");
+      // works/ から見た場所（../images/ など）を、このページから見た場所に直す
+      return `<div class="nori">${page.querySelector("main").innerHTML.replace(/(src|href|poster)="\.\.\//g, '$1="')}</div>`;
+    } catch { location.href = file.url; return null; }
+  }
+  async function get(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(url);
+    return r.text();
+  }
+  // 謎解きの答え合わせと波形のグラフは、今のサイトの script.js をそのまま使う
+  async function liven() {
+    if (!body.querySelector(".quiz, svg.wave")) return;
+    new Function(local["script.js"] || await get("script.js"))();
+  }
+
+  // ===== 画面の大きさから、置き場所を決める =====
+  let u, W, H, tall, L, R, top0, desk, cx, home, big, rim, bowls = {};
+  const px = n => n * u + "px";
+  function layout() {
+    const w = innerWidth, h = innerHeight;
+    tall = h > w;
+    u = Math.max(1.5, Math.floor((tall ? Math.min(w / 180, h / 290) : Math.min(w / 400, h / 225)) * 2) / 2);
+    W = Math.ceil(w / u); H = Math.ceil(h / u);
+    document.documentElement.style.setProperty("--u", u + "px");
+    [back, front].forEach(c => { c.width = W; c.height = H; c.style.width = px(W); c.style.height = px(H); });
+    const rack = tall ? 36 : 112;                 // 木札の壁の幅
+    L = tall ? 5 : Math.round(Math.max(22, (W - rack) * 0.09));
+    R = W - rack;
+    top0 = tall ? 12 : 14;                        // 開口部の上
+    desk = Math.round(H * (tall ? 0.6 : 0.69));   // 机の奥の線
+    cx = Math.round((L + R) / 2);
+    home = tall ? Math.round(W / 2) : cx;          // 出てきた丼の中心（スマホでは画面いっぱいに出す）
+    big = Math.round(tall ? W * 0.95 : Math.min((R - L) * 0.86, 250)) & ~1;
+    rim = H - Math.round(big * (tall ? 0.36 : 0.27));
+    bowls = {};
+    scene = null;
+
+    document.body.classList.toggle("tall", tall);
+    const across = tall ? 26 : 17, gap = tall ? 5 : 4, n = MENU.length;
+    const long = tall ? Math.min(52, Math.floor((H - 24) / n) - gap) : 58;
+    nav.style.flexDirection = tall ? "column" : "row";
+    nav.style.gap = px(gap);
+    nav.style.left = px(R + Math.round((rack - (tall ? across : across * n + gap * (n - 1))) / 2) + (tall ? 0 : 1));
+    nav.style.top = px(tall ? Math.round((H - (long + gap) * n + gap) / 2) : 34);
+    nav.querySelectorAll("button").forEach(b => { b.style.width = px(across); b.style.height = px(long); });
+
+    paper.style.width = tall ? px(R - L - 16) : Math.min(380, (R - L - 60) * u) + "px";
+    paper.style.left = (cx * u - parseFloat(paper.style.width) / 2) + "px";
+    paper.style.top = px(desk + (tall ? 34 : 14));
+
+    const [bx, by] = callAt(), put = (e, x, y, w, h) => { e.style.left = px(x); e.style.top = px(y); e.style.width = px(w); e.style.height = px(h); };
+    put(call, bx, by, 26, 21);
+    put(tap, R + 14, desk - 64, 38, 88);
+    tap.hidden = tall;
+    say.style.left = px(cx + (tall ? 0 : 34));
+    say.style.top = px(top0 + (tall ? 36 : 38));
+
+    const sw = tall ? W * u - 16 : Math.min((big - 14) * u, 960);
+    serve.style.width = sw + "px";
+    serve.style.left = (tall ? 8 : cx * u - sw / 2) + "px";
+    serve.style.top = px(tall ? 4 : 5);
+    serve.style.height = px(rim + 3 - (tall ? 4 : 5));
+    draw();
+  }
+
+  // ===== ドット絵 =====
+  const box = (c, x, y, w, h, color) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  function oval(c, x, y, rx, ry, color) {
+    c.fillStyle = color;
+    for (let dy = -Math.floor(ry); dy <= ry; dy++) {
+      const hw = Math.round(rx * Math.sqrt(1 - (dy / (ry + 0.5)) ** 2));
+      if (hw > 0) c.fillRect(Math.round(x) - hw, Math.round(y) + dy, hw * 2, 1);
+    }
+  }
+  // 決まった並びの乱数（描き直しても木目が変わらないように）
+  const noise = n => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s); };
+  // 2色の間を市松のような点でつなぐための表
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const dither = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+  function wood(x, y, w, h, plank, seed) {
+    const tone = ["#5e3520", "#5a321e", "#633923"];
+    for (let i = 0; i * plank < w; i++) {
+      const x0 = x + i * plank, pw = Math.min(plank, w - i * plank);
+      box(B, x0, y, pw, h, tone[Math.floor(noise(seed + i * 3) * 3)]);
+      box(B, x0, y, 1, h, "#331b10"); box(B, x0 + 1, y, 1, h, "#754730");
+      for (let k = 0; k < h / 10; k++) {
+        const len = 8 + noise(seed + i * 9 + k) * 34, gy = noise(seed + i * 31 + k * 7) * (h - len), gx = 3 + Math.floor(noise(seed + i + k * 13) * (plank - 5));
+        if (gx < pw - 1) box(B, x0 + gx, y + gy, 1, len, k % 3 ? "#4d2a19" : "#6d4029");
+      }
+      if (noise(seed + i * 5) > 0.45 && pw > 14) {        // 木の節
+        const ky = y + noise(seed + i * 17) * h, kx = x0 + pw / 2;
+        oval(B, kx, ky, 4, 6, "#4d2a19"); oval(B, kx, ky, 3, 4, "#6d4029"); oval(B, kx, ky, 1.5, 2, "#3a1f12");
+      }
+    }
+  }
+
+  // 丼。奥（器のふちとスープ）と手前（スープ・具・器）に分けて描き、大きさごとに取っておく
+  function bowl(item, w) {
+    w = Math.max(20, Math.round(w / 2) * 2);
+    const key = item.id + w;
+    if (bowls[key]) return bowls[key];
+    const s = w / 200, rx = w / 2, ry = Math.round(w * 0.12), deep = Math.round(w * 0.36), edge = Math.max(2, Math.round(3.4 * s));
+    const ri = rx - edge, rj = ry - edge * 0.8, foot = Math.max(2, Math.round(5 * s));
+    const make = () => { const c = document.createElement("canvas"); c.width = w + 2; c.height = ry + deep + foot + 3; return [c, c.getContext("2d")]; };
+    const [a, A] = make(), [b, C] = make(), ox = rx + 1, oy = ry + 1;
+    const soup = rgb(item.soup), mix = (c, k) => c.map(v => Math.max(0, Math.min(255, v * k)));
+    const inside = (dx, dy, p, q) => (dx / p) ** 2 + (dy / q) ** 2;
+
+    // スープ：ふちほど濃く、左上に照明が映る
+    const soupAt = (dx, dy, X, Y) => {
+      const e = inside(dx, dy, ri, rj), glow = inside(dx + ri * 0.35, dy + rj * 0.3, ri * 0.5, rj * 0.45);
+      const v = e > 0.86 ? 0.74 : e > 0.66 ? 0.88 : 1, up = glow < 1 ? (1 - glow) * 0.3 : 0;
+      return mix(soup, v + (dither(X, Y) < up * 3 ? 0.12 : 0));
+    };
+    const ia = A.createImageData(a.width, a.height), ib = C.createImageData(b.width, b.height);
+    const put = (img, x, y, c) => { const i = (y * img.width + x) * 4; img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255; };
+    const TONE = ["#fffdf3", "#f1ebdb", "#dcd4c0", "#bfb6a1", "#9a917f"].map(rgb), RIM = rgb("#fffef8"), WALL = rgb("#cfc7b3"), DARK = rgb("#a59c87");
+    for (let Y = 0; Y < a.height; Y++) for (let X = 0; X < a.width; X++) {
+      const dx = X - ox + 0.5, dy = Y - oy + 0.5;
+      if (inside(dx, dy, rx, ry) <= 1) {
+        const drop = 2.5 * s;                             // スープの面は、ふちより少し下にある
+        put(ia, X, Y, inside(dx, dy, ri, rj) > 1 ? RIM : inside(dx, dy - drop, ri - 1.5, rj - drop * 0.4) <= 1 ? soupAt(dx, dy, X, Y) : dy < 0 ? (dy < -rj * 0.55 ? DARK : WALL) : soupAt(dx, dy, X, Y));
+        if (dy > 0) put(ib, X, Y, inside(dx, dy, ri, rj) > 1 ? RIM : soupAt(dx, dy, X, Y));
+      } else if (dy > 0 && Math.abs(dx) < rx) {
+        const k = dx / rx, yo = ry * Math.sqrt(1 - k * k), yb = deep * Math.pow(1 - Math.abs(k) ** 2.7, 0.6);
+        const isFoot = Math.abs(dx) < rx * 0.34 && dy < deep + foot - 1 + (1 - Math.abs(dx) / (rx * 0.34)) * 1.5;
+        if (dy > yb && !isFoot) continue;
+        if (dy > deep - 0.5) { put(ib, X, Y, TONE[k > 0.12 ? 4 : 3]); continue; }
+        const d = dy - yo;
+        let v = 0.6 + Math.max(0, k + 0.35) * 2 + Math.max(0, -k - 0.6) * 3 + (dy / deep) * 1.3;   // 左上から光が当たる
+        if (d < 2.2 * s) v += 1.3;                        // ふちの下の影
+        const n = Math.max(0, Math.min(4, v)), lo = Math.floor(n);
+        put(ib, X, Y, TONE[Math.min(4, lo + (n - lo > dither(X, Y) ? 1 : 0))]);
+      }
+    }
+    A.putImageData(ia, 0, 0); C.putImageData(ib, 0, 0);
+
+    // 器の模様：赤い線と、抵抗の回路記号（ギザギザ）
+    for (let x = -rx + 3; x < rx - 3; x++) {
+      const k = (x + 0.5) / rx, yo = ry * Math.sqrt(1 - k * k), yb = deep * Math.pow(1 - Math.abs(k) ** 2.7, 0.6);
+      if (yb - yo < 20 * s) continue;
+      const m = ((x / s % 48) + 48) % 48, z = m < 32 ? Math.abs((m + 2) % 8 - 4) * 2 - 4 : 0;
+      box(C, ox + x, oy + yo + 5 * s, 1, Math.max(1, s), k > 0.45 ? "#8a1d18" : "#b52c23");
+      box(C, ox + x, oy + yo + (13 + z) * s, 1, Math.max(1, 2 * s), k > 0.45 ? "#213a66" : "#31549a");
+      box(C, ox + x, oy + yo + 21 * s, 1, Math.max(1, s), k > 0.45 ? "#8a1d18" : "#b52c23");
+    }
+    // 麺：スープから見えかくれする細い線
+    for (let i = 0; i < 11; i++) {
+      const base = (i / 10 - 0.42) * rj * 1.25;
+      for (let x = -ri * 0.8; x < ri * 0.8; x++) {
+        const y = base + Math.sin(x / (9 * s) + i * 1.7) * 2 * s + Math.sin(x / (23 * s) + i) * 1.6 * s;
+        if (inside(x, y, ri * 0.84, rj * 0.8) > 1 || noise(Math.floor(x / (13 * s)) + i * 50) < 0.42) continue;
+        const c = y > 0 ? C : A;
+        box(c, ox + x, oy + y + 1, 1, 1, `rgb(${mix(soup, 0.72).map(Math.round)})`);
+        box(c, ox + x, oy + y, 1, 1, i % 2 ? "#f7e6ab" : "#ecd48c");
+      }
+    }
+    // 油とねぎ
+    for (let i = 0; i < 46; i++) {
+      const t = noise(i + 3) * 6.28, r = Math.sqrt(noise(i * 5 + 1)) * 0.84, dx = Math.cos(t) * r * ri, dy = Math.sin(t) * r * rj, c = dy > 0 ? C : A, x = ox + dx, y = oy + dy;
+      if (i % 3) { box(c, x, y, 3 * s, 1, "rgba(255,240,190,0.6)"); }
+      else { oval(c, x, y, 2.2 * s, 1.5 * s, "#3f7d2a"); oval(c, x, y - 0.5, 1.8 * s, 1.1 * s, "#7cbf4a"); box(c, x, y - 0.5, 1, 1, "#d8f0a8"); }
+    }
+    item.top.forEach((t, i) => TOPS[t](C, ox + [-0.54, 0.02, 0.55][i] * rx, oy + [0.38, 0.6, 0.36][i] * ry, s));
+    return bowls[key] = { a, b, ox, oy };
+  }
+  const TOPS = {
+    egg(c, x, y, s) {
+      oval(c, x, y + 2 * s, 16 * s, 7.4 * s, "#7a4a22"); oval(c, x, y + s, 15 * s, 6.8 * s, "#d8c3a0"); oval(c, x, y, 15 * s, 6 * s, "#fffaf0");
+      oval(c, x + s, y + 0.4 * s, 9 * s, 3.9 * s, "#d96a12"); oval(c, x + s, y, 8.4 * s, 3.4 * s, "#f6931e"); oval(c, x - 1.5 * s, y - s, 4 * s, 1.3 * s, "#ffc863"); box(c, x - 3 * s, y - 1.6 * s, 2 * s, 1, "#fff3cf");
+    },
+    pork(c, x, y, s) {
+      oval(c, x, y + 2 * s, 22 * s, 8.4 * s, "#4f2715"); oval(c, x, y + s, 21.5 * s, 7.8 * s, "#7c4228"); oval(c, x, y, 21 * s, 7 * s, "#b9714f");
+      oval(c, x - s, y, 17 * s, 5.4 * s, "#f0cfae"); oval(c, x, y, 14 * s, 4.4 * s, "#c98562"); oval(c, x + 2 * s, y, 9 * s, 2.8 * s, "#f0cfae"); oval(c, x + 3 * s, y, 6 * s, 1.7 * s, "#b9714f");
+      box(c, x - 14 * s, y - 3 * s, 7 * s, 1, "#ffe6cc"); box(c, x + 8 * s, y + 3 * s, 6 * s, 1, "#8d4d30");
+    },
+    naruto(c, x, y, s) {
+      oval(c, x, y + 2 * s, 15 * s, 7 * s, "#8b7a63");
+      for (let i = 0; i < 14; i++) oval(c, x + Math.cos(i / 14 * 6.28) * 13 * s, y + Math.sin(i / 14 * 6.28) * 5.6 * s, 2.4 * s, 1.6 * s, i > 0 && i < 7 ? "#ddd3c0" : "#fffdf6");
+      oval(c, x, y, 13 * s, 5.6 * s, "#fffdf6");
+      for (let t = 0; t < 11; t += 0.08) box(c, x + Math.cos(t) * t * 0.78 * s, y + Math.sin(t) * t * 0.34 * s, Math.max(1, 1.8 * s), Math.max(1, s), "#ec5f88");
+    },
+    chip(c, x, y, s) {
+      const w = 38 * s, h = 10 * s, L0 = x - w / 2, T = y - h / 2;
+      for (let i = 0; i < 7; i++) { const lx = L0 + (3 + i * 5.1) * s; box(c, lx, T - 2 * s, Math.max(1, 2 * s), 3 * s, "#8f969c"); box(c, lx, T + h, Math.max(1, 2 * s), 4 * s, "#d5dade"); box(c, lx, T + h + 3 * s, Math.max(1, 2 * s), 1, "#7d848a"); }
+      box(c, L0, T, w, h + 2 * s, "#111317"); box(c, L0, T, w, h, "#2b2f36"); box(c, L0, T, w, 1, "#6b727d"); box(c, L0, T, 1, h, "#4a505a");
+      oval(c, L0 + 2 * s, y, 2 * s, 1.6 * s, "#111317"); for (let i = 0; i < 6; i++) box(c, L0 + (11 + i * 3.6) * s, y - s, 2 * s, Math.max(1, 1.4 * s), "#aab2bb");
+    },
+    resistor(c, x, y, s) {
+      box(c, x - 23 * s, y, 46 * s, Math.max(1, s), "#d5dade"); box(c, x - 23 * s, y + s, 46 * s, Math.max(1, 0.6 * s), "#7d848a");
+      oval(c, x, y + 2.4 * s, 16 * s, 4 * s, "#6b4a28"); box(c, x - 11 * s, y - 3 * s, 22 * s, 7 * s, "#dcbf90");
+      [-1, 1].forEach(k => { oval(c, x + k * 11 * s, y + 0.5 * s, 4 * s, 4 * s, "#dcbf90"); });
+      box(c, x - 13 * s, y - 3 * s, 26 * s, 1, "#f7e4bf"); box(c, x - 13 * s, y + 3 * s, 26 * s, Math.max(1, s), "#a4814f");
+      ["#7a4a24", "#1d1d1d", "#c0392b", "#d4a017"].forEach((k, i) => box(c, x + (-9 + i * 5.4) * s, y - 3 * s, Math.max(1, 2.4 * s), 7 * s, k));
+    },
+    led(c, x, y, s) {
+      oval(c, x + 2 * s, y + 2 * s, 14 * s, 5 * s, "#7a1c10");
+      box(c, x - 26 * s, y - 2 * s, 18 * s, Math.max(1, s), "#d5dade"); box(c, x - 22 * s, y + 2 * s, 14 * s, Math.max(1, s), "#d5dade");
+      box(c, x - 9 * s, y - 5 * s, 3 * s, 11 * s, "#a31912"); box(c, x - 6 * s, y - 4 * s, 13 * s, 9 * s, "#f0392b"); oval(c, x + 7 * s, y + 0.5 * s, 6 * s, 4.6 * s, "#f0392b");
+      box(c, x - 4 * s, y - 3 * s, 12 * s, Math.max(1, 1.5 * s), "#ffb3a6"); oval(c, x + 5 * s, y + s, 3 * s, 2 * s, "#ffe9b0");
+    },
+  };
+  function putBowl(item, x, y, w) {
+    const { a, b, ox, oy } = bowl(item, w), px0 = Math.round(x - ox), py = Math.round(y - oy);
+    return {
+      shade: c => { c.save(); c.globalAlpha = 0.32; oval(c, x + w * 0.03, y + w * 0.355, w * 0.4, w * 0.05, "#1a0b05"); oval(c, x + w * 0.02, y + w * 0.36, w * 0.28, w * 0.035, "#1a0b05"); c.restore(); },
+      back: c => c.drawImage(a, px0, py), front: c => c.drawImage(b, px0, py),
+    };
+  }
+
+  // 今の状態。blind：すだれ（0 下りている、1 上がっている）、staff：店の人（0〜1）、bow：おじぎ、side：丼が奥に来る、push：手前に出てくる、water：コップの水
+  const now = { item: null, blind: 0, staff: 0, bow: 0, side: 0, push: 0, water: 0 };
+  let tick = 0, glyphs = null, pouring = false, pressed = false;
+
+  // のれんの文字：文字をマス目に直してから置く
+  function letters() {
+    const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+    c.width = 96; c.height = 16;
+    g.font = '16px "Dot"'; g.textBaseline = "alphabetic"; g.fillStyle = "#fff";
+    [..."れらっちょま"].forEach((t, i) => g.fillText(t, i * 16, 14));
+    const d = g.getImageData(0, 0, 96, 16).data;
+    glyphs = Array.from({ length: 6 }, () => []);
+    for (let i = 0; i < 96 * 16; i++) if (d[i * 4 + 3] > 110) glyphs[Math.floor(i % 96 / 16)].push([i % 16, Math.floor(i / 96)]);
+  }
+
+  let scene = null;                               // 動かない部分は1回だけ描いて取っておく
+  // 机は手前ほど広がって見える。y の高さでの、机の左端と右端
+  const deskL = y => Math.max(0, L - (y - desk) * 1.9), deskR = y => tall ? R : Math.min(W, R + (y - desk) * 2.2);
+
+  function kitchen() {
+    const w = R - L, base = desk - 24;
+    box(B, L, top0, w, desk - top0, "#5b3a22");
+    for (let y = top0, j = 0; y < base; y += 8, j++) for (let x = L - (j % 2) * 8, i = 0; x < R; x += 16, i++) {   // タイルの壁
+      const x0 = Math.max(L, x), x1 = Math.min(R, x + 15);
+      if (x1 > x0) { box(B, x0, y, x1 - x0, 7, ["#8a6a45", "#83633f", "#92714b"][Math.floor(noise(i * 7 + j * 31) * 3)]); box(B, x0, y, x1 - x0, 1, "#a98a60"); }
+    }
+    const shelf = top0 + 48;                      // 棚と丼の山
+    box(B, L, shelf, w, 3, "#3a2113"); box(B, L, shelf, w, 1, "#7d5233"); box(B, L, shelf + 3, w, 2, "rgba(20,8,2,0.45)");
+    for (let i = 0, x = L + 8; x < R - 18; i++, x += 22 + (i % 3) * 6) {
+      const n = 1 + Math.floor(noise(i * 3 + 2) * 3);
+      if (i % 4 === 3) { box(B, x + 3, shelf - 13, 8, 13, "#a3241d"); box(B, x + 3, shelf - 13, 2, 13, "#cf4a3b"); box(B, x + 5, shelf - 16, 4, 3, "#2b1509"); }
+      else for (let k = 0; k < n; k++) { box(B, x + 1, shelf - 4 - k * 4, 14, 2, "#f1ebdb"); box(B, x + 3, shelf - 2 - k * 4, 10, 2, "#bfb6a1"); }
+    }
+    for (let i = 0; i < 4; i++) { const x = R - 16 - i * 9; box(B, x, shelf + 4, 1, 12, "#c5ccd2"); oval(B, x + 0.5, shelf + 18, 3, 3, i % 2 ? "#8b949c" : "#aab2b9"); }    // おたま
+    box(B, L, base, w, 24, "#6b4a30"); box(B, L, base, w, 2, "#c9ced2"); box(B, L, base + 2, w, 2, "#7d848a"); box(B, L, base + 4, w, 20, "#545b61");   // 調理台
+    for (let x = L + 20; x < R; x += 46) box(B, x, base + 5, 1, 19, "#3b4146");
+    [[L + 16, 34, 30], [R - 50, 30, 24]].forEach(([x, pw, ph]) => {       // 寸胴なべ
+      box(B, x, base - ph, pw, ph + 1, "#8b949c"); box(B, x, base - ph, 5, ph, "#c5ccd2"); box(B, x + pw - 8, base - ph, 8, ph, "#5f676e"); box(B, x - 2, base - ph, pw + 4, 3, "#dfe5e9"); box(B, x - 3, base - ph + 8, 3, 6, "#5f676e"); box(B, x + pw, base - ph + 8, 3, 6, "#5f676e");
+    });
+  }
+  function drawRoom() {
+    kitchen();
+    box(B, 0, 0, W, top0, "#4a2817"); box(B, 0, 0, W, 1, "#6d3f25");
+    for (let i = 0; i < W / 14; i++) box(B, noise(i) * W, 2 + noise(i + 40) * (top0 - 6), 10 + noise(i + 9) * 24, 1, i % 2 ? "#3c1f12" : "#573020");
+    box(B, 0, top0 - 3, W, 1, "#7d4a2c"); box(B, 0, top0 - 2, W, 2, "#24120a");
+    wood(0, 0, L, H, 16, 5);
+    wood(R, 0, W - R, H, tall ? 18 : 28, 50);
+    // 机：板目の1段ごとに少し色を変え、手前ほど板を広くする
+    let yy = desk, step = 8, i = 0;
+    while (yy < H) {
+      const tone = ["#80492a", "#7a4526", "#874e2e"][Math.floor(noise(i * 11 + 2) * 3)];
+      for (let y = yy; y < Math.min(H, yy + step); y++) box(B, deskL(y), y, deskR(y) - deskL(y), 1, y === yy ? "#55301b" : y === yy + 1 ? "#a3673f" : tone);
+      for (let k = 0; k < W / 16; k++) {
+        const y = yy + 2 + Math.floor(noise(i * 40 + k * 3) * (step - 3)), x = noise(i * 40 + k) * W, len = 8 + noise(k + i * 5) * 40;
+        if (y < H) box(B, Math.max(deskL(y), x), y, Math.max(0, Math.min(deskR(y), x + len) - Math.max(deskL(y), x)), 1, k % 2 ? "#6b3b20" : "#98603a");
+      }
+      yy += step; step += 4; i++;
+    }
+    for (let y = desk; y < H; y++) {              // 壁と机のさかい目の影
+      box(B, deskL(y), y, 3, 1, "rgba(30,12,4,0.5)"); if (deskR(y) < W) box(B, deskR(y) - 3, y, 3, 1, "rgba(30,12,4,0.5)");
+      if (deskL(y) > 0) box(B, deskL(y) - 1, y, 1, 1, "#331b10"); if (deskR(y) < W) box(B, deskR(y), y, 1, 1, "#331b10");
+    }
+    // 開口部の柱
+    [L - 4, R].forEach(x => { box(B, x, top0 - 2, 4, desk - top0 + 2, "#7d4a2c"); box(B, x, top0 - 2, 1, desk - top0 + 2, "#a3673f"); box(B, x + 3, top0 - 2, 1, desk - top0 + 2, "#301a0f"); });
+    if (!tall) {                                  // 木札をかける横木、給水の蛇口
+      box(B, R + 5, 27, W - R - 5, 6, "#3f2314"); box(B, R + 5, 27, W - R - 5, 1, "#8f5937"); box(B, R + 5, 33, W - R - 5, 2, "rgba(20,8,2,0.5)");
+      const x = R + 18, y = desk - 62;
+      box(B, x + 2, y + 2, 30, 26, "rgba(20,8,2,0.5)"); box(B, x, y, 30, 26, "#8b949c"); box(B, x, y, 30, 1, "#eef2f4"); box(B, x, y, 1, 26, "#c5ccd2"); box(B, x + 29, y, 1, 26, "#5f676e"); box(B, x, y + 25, 30, 1, "#5f676e");
+      [[2, 2], [26, 2], [2, 22], [26, 22]].forEach(([a, b]) => box(B, x + a, y + b, 2, 2, "#5f676e"));
+      box(B, x + 9, y + 6, 12, 7, "#3b4146"); box(B, x + 9, y + 6, 12, 1, "#7d848a"); box(B, x + 12, y + 13, 6, 9, "#3b4146"); box(B, x + 12, y + 13, 1, 9, "#7d848a"); box(B, x + 11, y + 22, 8, 2, "#20252a");
+    }
+    // 照明：真ん中の上から照らし、はしほど暗くする
+    const img = B.getImageData(0, 0, W, H), d = img.data, ly = desk * 0.75;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const far = Math.hypot((x - cx) / (W * 0.62), (y - ly) / (H * 0.8)), n = Math.max(0, (far - 0.35) * 5), lo = Math.floor(n), k = 1.1 - 0.105 * Math.min(6, lo + (n - lo > dither(x, y) ? 1 : 0)), p = (y * W + x) * 4;
+      d[p] = Math.min(255, d[p] * k * 1.02); d[p + 1] *= k; d[p + 2] *= k * (k < 1 ? 0.97 : 1);
+    }
+    B.putImageData(img, 0, 0);
+  }
+
+  function drawStaff(x, small) {                  // 店の人。顔はのれんで見えない
+    const { bow, side, push } = now, dy = Math.round(bow * 7), y0 = top0 + dy, r = small / 2;
+    box(B, x - 25, y0, 50, desk - y0, "#2d3b60"); box(B, x + 17, y0, 8, desk - y0, "#222d4b"); box(B, x - 25, y0, 2, desk - y0, "#43547f");
+    for (let k = 0; k < 14; k++) { box(B, x - 14 + k, y0 + 26 + k, 3, 2, "#efe6d0"); box(B, x + 11 - k, y0 + 26 + k, 3, 2, "#d6ccb4"); }      // えり
+    box(B, x - 17, y0 + 42, 34, desk - y0, "#efe6d0"); box(B, x + 10, y0 + 42, 7, desk - y0, "#d3c8ae"); box(B, x - 17, y0 + 42, 34, 1, "#fffaf0");
+    [-15, 13].forEach(k => box(B, x + k, y0 + 28, 2, 15, "#d6ccb4"));
+    box(B, x - 25, y0 + 66, 50, 4, "#a3241d"); box(B, x - 25, y0 + 66, 50, 1, "#cf4a3b"); box(B, x - 25, y0 + 70, 50, 1, "#7a6d55");              // 前かけのひも
+    [0, 1, 2, 3, 4, 5, 6, 7].forEach(k => box(B, x - 8 + k * 2, y0 + 53 + [0, -2, 0, 2, 0, -2, 0, 0][k], 2, 2, "#31549a"));                       // 胸の抵抗マーク
+    [-6, 3].forEach(k => box(B, x + k, y0 + 76, 1, desk, "#d3c8ae"));
+    const hold = side * (1 - push), reach = 21 + (r - 20) * hold;
+    [-1, 1].forEach(s => {
+      const y1 = y0 + 28, y2 = desk - 20 + Math.round(bow * 3);
+      for (let y = y1; y < y2; y++) {
+        const k = (y - y1) / (y2 - y1), ax = x + s * (22 + (reach - 21) * k);
+        box(B, ax - 7, y, 14, 1, "#2d3b60"); box(B, ax - 7, y, 2, 1, "#43547f"); box(B, ax + 4, y, 3, 1, "#222d4b");
+      }
+      const hx = x + s * (reach + 1);
+      box(B, hx - 7, y2 - 3, 14, 3, "#efe6d0"); box(B, hx - 5, y2, 10, 11, "#e9b78f"); box(B, hx - 5, y2, 2, 11, "#f8d3b1"); box(B, hx - 5, y2 + 10, 10, 2, "#c98d66");
+      [-2, 1, 3].forEach(f => box(B, hx + f, y2 + 5, 1, 6, "#c98d66"));
+    });
+  }
+
+  function drawBlind() {
+    const { blind } = now, w = R - L, low = Math.round(top0 + 32 + (desk - top0 - 32) * (1 - blind)), roll = 6 + Math.round(blind * 7), end = low - roll;
+    const SL = [["#d9b368", "#c1954c"], ["#cfa65a", "#b58a43"], ["#e2bd74", "#c79d55"], ["#c89f54", "#ad823d"]];
+    for (let y = top0, i = 0; y < end; y += 3, i++) {
+      const [hi, lo] = SL[Math.floor(noise(i * 1.7 + 4) * 4)];
+      box(B, L, y, w, 1, hi); box(B, L, y + 1, w, 1, lo); box(B, L, y + 2, w, 1, "#5f3f1b");
+      box(B, L + noise(i + 77) * w, y, 3, 2, "#94692f");   // 竹の節
+    }
+    box(B, L, top0, 6, end - top0, "#6e1512"); box(B, L, top0, 1, end - top0, "#a3241d"); box(B, R - 6, top0, 6, end - top0, "#6e1512"); box(B, R - 6, top0, 1, end - top0, "#a3241d");
+    const n = tall ? 2 : 4;
+    for (let k = 1; k <= n; k++) for (let y = top0; y < end; y += 3) { const x = L + w * k / (n + 1); box(B, x - 1, y, 1, 3, "#6e4d20"); box(B, x + 1 + (Math.floor((y - top0) / 3) % 2), y + 1, 1, 2, "#8a6328"); }
+    // はしほど暗くする
+    [[0, 0.3], [0.07, 0.2], [0.15, 0.1]].forEach(([p, a]) => { B.fillStyle = `rgba(35,14,4,${a})`; const q = Math.round(w * 0.075); B.fillRect(Math.round(L + w * p), top0, q, end - top0); B.fillRect(Math.round(R - w * p) - q, top0, q, end - top0); });
+    box(B, L, end, w, roll, "#a87a38"); box(B, L, end, w, 1, "#ecd08f"); box(B, L, end + 1, w, 1, "#d0a45a");
+    for (let y = end + 3; y < low; y += 2) box(B, L, y, w, 1, "#8a6328");
+    box(B, L, low - 1, w, 1, "#4f3514");
+    if (blind > 0.02) box(B, L, low, w, 3, "rgba(20,8,2,0.4)");
+    else box(B, L, desk, w, 3, "rgba(30,12,4,0.4)");
+  }
+  function drawNoren() {
+    const cloth = 24, x0 = cx - cloth * 3, long = tall ? 27 : 30, wind = now.blind > 0 && now.blind < 1 ? 2.6 : 0.9;
+    box(B, x0 + 2, top0 + 4, cloth * 6, long + 1, "rgba(30,12,4,0.45)");
+    for (let i = 0; i < 6; i++) for (let y = 0; y < long; y++) {
+      const sway = y > 7 ? Math.round(Math.sin(tick / 5 + i * 0.9) * (y / long) * wind) : 0, x = x0 + i * cloth + sway, Y = top0 + 2 + y;
+      box(B, x, Y, cloth - 1, 1, y >= long - 2 ? "#18244a" : "#2a4080"); box(B, x, Y, 1, 1, "#4460ab"); box(B, x + cloth - 6, Y, 2, 1, "#223469"); box(B, x + cloth - 3, Y, 2, 1, "#1c2b58");
+      if (glyphs) glyphs[i].forEach(([gx, gy]) => { if (gy === y - 6) box(B, x + 3 + gx, Y, 1, 1, "#fbf3dc"); });
+    }
+    box(B, L, top0, R - L, 3, "#8a5630"); box(B, L, top0, R - L, 1, "#c08350"); box(B, L, top0 + 3, R - L, 1, "rgba(20,8,2,0.5)");
+  }
+  function drawThings() {                         // 机の上のもの：箸立て、コップ、おまかせボタン
+    if (!tall) {
+      const x = L + 12, y = desk + 9;
+      box(B, x + 3, y + 17, 18, 3, "rgba(30,12,4,0.5)");
+      [2, 5, 7, 10, 12].forEach((d, i) => { box(B, x + d, y - 17 - i * 7 % 5, 2, 20, "#e6c085"); box(B, x + d + 1, y - 17 - i * 7 % 5, 1, 20, "#b58a4c"); });
+      box(B, x, y, 17, 19, "#23262b"); box(B, x, y, 17, 1, "#6b727d"); box(B, x, y, 2, 19, "#454b55"); box(B, x, y + 6, 17, 6, "#a3241d"); box(B, x, y + 6, 2, 6, "#cf4a3b"); box(B, x + 13, y, 4, 19, "rgba(0,0,0,0.3)");
+      const gx = R + 27, gy = desk + 6;           // コップと水
+      box(B, gx + 2, gy + 16, 15, 3, "rgba(30,12,4,0.5)");
+      box(B, gx, gy, 13, 17, "rgba(214,232,240,0.28)");
+      const h = Math.round(13 * now.water); if (h) { box(B, gx + 1, gy + 16 - h, 11, h, "rgba(128,196,224,0.75)"); box(B, gx + 1, gy + 16 - h, 11, 1, "#d8f2fb"); }
+      box(B, gx, gy, 1, 17, "#e4eff4"); box(B, gx + 12, gy, 1, 17, "#a9bcc5"); box(B, gx, gy + 16, 13, 1, "#c9d9e0"); box(B, gx + 2, gy + 2, 1, 11, "rgba(255,255,255,0.8)"); box(B, gx, gy, 13, 1, "rgba(255,255,255,0.7)");
+      if (pouring) { const top = desk - 38, len = gy + 16 - h - top; box(B, gx + 5, top, 3, len, "#9ad4ea"); box(B, gx + 5, top, 1, len, "#e6f8ff"); for (let i = 0; i < 3; i++) box(B, gx + 3 + noise(tick + i) * 7, gy + 13 - h - noise(tick * 3 + i) * 3, 1, 1, "#e6f8ff"); }
+    }
+    const [bx, by] = callAt(), d = pressed ? 2 : 0;  // おまかせボタン
+    box(B, bx + 2, by + 3, 26, 21, "rgba(20,8,2,0.5)"); box(B, bx, by, 26, 21, "#2b2f36"); box(B, bx, by, 26, 1, "#6b727d"); box(B, bx, by, 1, 21, "#4a505a");
+    oval(B, bx + 13, by + 12, 9, 7, "#5c0f0b"); oval(B, bx + 13, by + 9 + d, 9, 7, "#d6402f"); oval(B, bx + 12, by + 8 + d, 7, 4, "#ee6350"); oval(B, bx + 10, by + 6 + d, 3, 1.4, "#ffc1b4");
+  }
+  const callAt = () => tall ? [R - 34, desk + 6] : [R + 66, desk - 60];
+
+  function draw() {
+    if (!scene) {
+      drawRoom();
+      scene = document.createElement("canvas"); scene.width = W; scene.height = H;
+      scene.getContext("2d").drawImage(back, 0, 0);
+    }
+    B.drawImage(scene, 0, 0);
+    F.clearRect(0, 0, W, H);
+    const { item, blind, staff, side, push } = now, small = big * (tall ? 0.52 : 0.42);
+    let dish = null;
+    if (item && side > 0) {
+      const y0 = desk - small * 0.2;
+      dish = putBowl(item, L - small + (cx - L + small) * side + (home - cx) * push, y0 + (rim - y0) * push * push, small + (big - small) * push);
+    }
+    if (blind > 0) {
+      B.save(); B.beginPath(); B.rect(L, top0, R - L, desk - top0); B.clip();
+      for (let i = 0; i < 8; i++) {               // なべの湯気
+        const t = (tick / 22 + i / 8) % 1, x = (i % 2 ? L + 33 : R - 35) + Math.sin(tick / 5 + i) * 4;
+        box(B, x - 3, desk - 54 - t * 40, 5 + t * 6, 4, `rgba(255,250,235,${(0.3 * (1 - t)).toFixed(2)})`);
+      }
+      if (staff > 0) drawStaff(Math.round(L - small + (cx - L + small) * staff), small);
+      if (dish && push === 0) { dish.back(B); dish.front(B); }
+      B.restore();
+    }
+    drawBlind();
+    drawThings();
+    if (dish && push > 0) { dish.shade(B); dish.back(B); }
+    drawNoren();
+    if (dish && push > 0) {
+      dish.front(F);
+      if (sheet.hidden) for (let i = 0; i < 12; i++) {   // 湯気
+        const t = (tick / 26 + i / 12) % 1, x = home + ((i * 5) % 12 - 5.5) * big * 0.07 + Math.sin(tick / 6 + i * 2) * 4;
+        box(F, x, rim - 2 - t * 46, 3 + t * 6, 3 + t * 3, `rgba(255,250,235,${(0.38 * (1 - t)).toFixed(2)})`);
+      }
+    }
+  }
+
+  // ===== 音（最初は切ってある。注文用紙の「音」で入れる） =====
+  let audio = null;
+  const SOUND = {
+    wood() { hit(900, 0.05, 0.5); hit(420, 0.08, 0.4, 0.02); },
+    blind() { for (let i = 0; i < 9; i++) hit(1700 + i * 90, 0.02, 0.14, i * 0.036); },
+    bowl() { hit(210, 0.14, 0.7); hit(1250, 0.12, 0.12, 0.01, "sine"); },
+    call() { tone(784, 0.5, 0); tone(622, 0.8, 0.32); },
+    water() { for (let i = 0; i < 16; i++) hit(700 + noise(i) * 900 + i * 40, 0.05, 0.1, i * 0.055, "sine"); },
+  };
+  function hit(freq, len, vol, at = 0, type = "square") { tone(freq, len, at, vol * 0.35, type, freq * 0.5); }
+  function tone(freq, len, at, vol = 0.18, type = "sine", to = freq) {
+    if (!audio) return;
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+  }
+
+  // ===== 動き =====
+  function move(changes, ms) {
+    const from = { ...now }, t0 = performance.now();
+    if (calm) ms = 0;
+    return new Promise(done => (function step() {
+      const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1, e = 1 - (1 - k) ** 2;
+      for (const n in changes) now[n] = k === 1 ? changes[n] : from[n] + (changes[n] - from[n]) * e;
+      draw();
+      k === 1 ? done() : setTimeout(step, 24);
+    })());
+  }
+  const pause = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
+  function talk(text) { say.textContent = text; say.hidden = !text; }
+  function slide(up) {
+    sheet.style.transform = up ? "none" : "translateY(100%)";
+    if (calm) return;
+    return sheet.animate({ transform: up ? ["translateY(100%)", "none"] : ["none", "translateY(100%)"] }, { duration: up ? 480 : 260, easing: "steps(16)" }).finished;
+  }
+
+  let shown = "", busy = false, opener = null;
+  const wanted = () => decodeURIComponent(location.hash.slice(1));
+  const find = r => MENU.find(m => m.id === r.split("/")[0]);
+
+  async function hideSheet() {
+    if (sheet.hidden) return;
+    await slide(false);
+    body.innerHTML = "";
+    sheet.hidden = true;
+  }
+  async function showSheet(route, item, html) {
+    const deep = route.includes("/");
+    body.innerHTML = html;
+    body.className = body.querySelector(".item") ? "many" : "one";
+    if (window.NOREN_LOCAL) body.querySelectorAll("[src], [poster], a[href^='images/']").forEach(e => ["src", "poster", "href"].forEach(n => {
+      const v = e.getAttribute(n), d = v && local[v.split("?")[0]];
+      if (d) e.setAttribute(n, d);
+    }));
+    const up = sheet.querySelector(".up");
+    up.textContent = deep ? `← ${item.name}` : "";
+    up.href = "#" + item.id;
+    layout();
+    sheet.hidden = false;
+    body.scrollTop = 0;
+    liven();
+    await slide(true);
+    sheet.focus({ preventScroll: true });
+  }
+
+  // 今の表示が、URL の # のあとと同じになるまで動かす
+  async function go() {
+    if (busy) return;
+    busy = true;
+    while (shown !== wanted()) {
+      const route = wanted(), item = find(route), before = now.item;
+      if (route && !item) { history.replaceState(null, "", location.pathname + location.search); continue; }
+      nav.querySelectorAll("button").forEach(b => {
+        const on = !!item && b.dataset.id === item.id;
+        if (on !== (b.getAttribute("aria-pressed") === "true")) { b.classList.remove("flip"); b.offsetWidth; b.classList.add("flip"); }
+        b.setAttribute("aria-pressed", on);
+      });
+      const ready = !item ? null : route.includes("/") ? article(route.split("/")[1]) : item.html();
+      await hideSheet();
+      if (before !== (item || null)) {
+        SOUND.blind();
+        await move({ blind: 1 }, 380);
+        if (before) {                             // 前の丼を下げる
+          now.staff = 1;
+          await move({ push: 0 }, 380);
+          document.body.classList.remove("served");
+          if (!item) { talk("ありがとうございました！"); await move({ bow: 1 }, 200); await pause(420); }
+          await move({ side: 0, staff: 0, bow: 0 }, 280);
+        }
+        now.item = item || null;
+        if (item) {                               // 新しい丼を出す
+          await move({ side: 1, staff: 1 }, 420);
+          talk("お待たせしました！");
+          document.body.classList.add("served");
+          await move({ push: 1 }, 560);
+          SOUND.bowl();
+          await pause(260);
+        }
+        SOUND.blind();
+        const closing = move({ blind: 0 }, 360);
+        await (item ? pause(300) : closing);
+        talk("");
+      }
+      const html = await ready;
+      shown = route;
+      if (wanted() !== route) continue;
+      if (item && !html) { location.hash = item.id; continue; }
+      if (item) await showSheet(route, item, html);
+      else opener?.focus({ preventScroll: true });
+    }
+    busy = false;
+  }
+
+  // 最初の1回だけ、あいさつをする
+  async function welcome() {
+    let seen = false;
+    try { seen = sessionStorage.getItem("noren"); sessionStorage.setItem("noren", "1"); } catch {}
+    if (seen || calm || wanted()) return;
+    busy = true;
+    now.blind = now.staff = 1;
+    draw();
+    await pause(350);
+    talk("いらっしゃいませ！");
+    await move({ bow: 1 }, 220);
+    await pause(650);
+    await move({ bow: 0 }, 220);
+    if (!wanted()) await move({ blind: 0 }, 420);
+    talk("");
+    if (now.blind) await move({ staff: 0 }, 200);
+    now.staff = 0;
+    busy = false;
+  }
+
+  // ===== はじめ =====
+  MENU.forEach(m => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.id = m.id; b.textContent = m.name;
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => { opener = b; SOUND.wood(); location.hash = wanted() === m.id ? "" : m.id; });
+    nav.append(b);
+  });
+  sheet.querySelector(".down").addEventListener("click", e => { e.preventDefault(); location.hash = ""; });
+  addEventListener("keydown", e => { if (e.key === "Escape" && wanted()) location.hash = ""; });
+  addEventListener("hashchange", go);
+  addEventListener("resize", layout);
+  // おまかせボタン：作品とその他から、どれか1つを出す
+  call.addEventListener("click", () => {
+    const all = ["作品", "その他"].flatMap(d => FILES[d].map(f => (d === "作品" ? "works/" : "others/") + f.name.replace(".pdf", ""))).filter(r => r !== wanted());
+    opener = call; pressed = true; SOUND.call(); draw();
+    setTimeout(() => { pressed = false; draw(); }, 180);
+    location.hash = all[Math.floor(Math.random() * all.length)];
+  });
+  // 給水：コップに水を入れる。いっぱいのときに押すと飲む
+  tap.addEventListener("click", async () => {
+    if (pouring) return;
+    if (now.water > 0.9) { now.water = 0; draw(); return; }
+    pouring = true; SOUND.water();
+    const t0 = performance.now(), from = now.water;
+    (function fill() {
+      const k = calm ? 1 : Math.min(1, (performance.now() - t0) / 900);
+      now.water = from + (1 - from) * k;
+      if (k === 1) pouring = false;
+      draw();
+      if (k < 1) setTimeout(fill, 40);
+    })();
+  });
+  $("sound").addEventListener("click", e => {
+    audio = audio ? (audio.close(), null) : new (window.AudioContext || window.webkitAudioContext)();
+    e.target.textContent = audio ? "音：あり" : "音：なし";
+    e.target.setAttribute("aria-pressed", !!audio);
+    SOUND.wood();
+  });
+  try { sessionStorage.removeItem("home"); } catch {}   // 記事のページの「戻る」を、この版に向ける
+  layout();
+  welcome().then(go);
+  document.fonts.load('16px "Dot"', "れらっちょま").then(() => { letters(); draw(); });
+  if (!calm) setInterval(() => { if (!document.hidden) { tick++; if (!busy) draw(); } }, 120);
+})();
