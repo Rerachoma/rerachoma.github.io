@@ -48,17 +48,23 @@ p { margin: 0 0 1em; }
 #call span { position: absolute; top: calc(100% + var(--u) * 3); left: 50%; transform: translateX(-50%); padding: 0 4px; background: #efe3c6; color: #a3241d; line-height: 1.4; white-space: nowrap; }
 .served #call { visibility: visible; }
 
-/* 店の人：ここを何度もタップすると、腕相撲の勝負になる */
+/* 店の人：ここを何度もタップすると、3Dの勝負になる */
 #staff { position: fixed; z-index: 1; padding: 0; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
-#fight { position: fixed; z-index: 6; inset: 0; display: flex; flex-direction: column; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+#fight { position: fixed; z-index: 6; inset: 0; isolation: isolate; background: #1c0f0a; display: flex; flex-direction: column; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 #fight[hidden] { display: none; }
 .fighting #paper, .fighting #call, .fighting #fuda { visibility: hidden; }
 #fight .top { display: flex; align-items: center; gap: 10px; width: min(100%, 640px); padding: 6px 10px; background: #1c0f0a; }
-#fight .pull { flex: 1; height: 20px; padding: 4px; background: #2d4a86; }
-#fight .pull span { display: block; height: 100%; width: 50%; background: #e23b2e; }
-#fight .foe { white-space: nowrap; }
+#arena { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+#fight .hp { flex: 1; height: 20px; padding: 4px; background: #4a2a20; }
+#fight .hp span { display: block; height: 100%; margin-left: auto; background: #e23b2e; }
+#fight .mine span { margin-left: 0; background: #58b368; }
+#fight .top > span { white-space: nowrap; }
 #fight .quit { width: 40px; height: 40px; }
 #fight .big { margin: auto 0 0; font-size: 64px; line-height: 1.2; color: #fff; text-shadow: 4px 0 #2b1509, -4px 0 #2b1509, 0 4px #2b1509, 0 -4px #2b1509, 4px 4px #2b1509, -4px 4px #2b1509, 4px -4px #2b1509, -4px -4px #2b1509; }
+#fight .big.pop { font-size: 40px; animation: pop 0.25s steps(5); }
+@keyframes pop { from { transform: scale(1.8); opacity: 0; } }
+.fighting #say { top: 58px !important; left: 50% !important; transform: translateX(-50%); }
+.fighting #say::before { display: none; }
 #fight .note { margin: 0; padding: 0 10px; background: #1c0f0a; }
 #fight .note:empty { display: none; }
 #fight .choice { display: flex; gap: 12px; min-height: 48px; margin: 12px 0 max(24px, 5vh); }
@@ -104,6 +110,7 @@ p { margin: 0 0 1em; }
   background: #2b1509;
 }
 #fuda button { transform-origin: 50% calc(var(--u) * 4); background-image: linear-gradient(90deg, transparent 30%, rgba(150, 95, 40, 0.28) 30% 34%, transparent 34% 62%, rgba(150, 95, 40, 0.22) 62% 66%, transparent 66%); }
+body.tall #fuda button { padding-top: calc(var(--u) * 6); font-size: calc(var(--u) * 7); }
 #fuda button:hover { background-color: #e8c081; }
 @media (hover: hover) { #fuda button:hover { animation: swing 0.6s steps(8); } }
 @keyframes swing { 25% { transform: rotate(4deg); } 60% { transform: rotate(-3deg); } 85% { transform: rotate(1deg); } }
@@ -194,6 +201,18 @@ figcaption { margin-top: 6px; color: #a9b8a6; }
 .reveal summary::-webkit-details-marker { display: none; }
 .reveal p { margin: 12px 0 0; }
 
+/* 記事の終わり：最後まで読むと「完食」のはんこが押される */
+.fin { display: flex; align-items: center; gap: 20px; }
+.fin p { margin: 0; }
+.fin [role="status"] { min-height: 1.75em; }
+.fin a { display: inline-block; padding: 8px 0; }
+.stamp { flex: none; width: 72px; height: 72px; border: 2px dashed var(--line); color: transparent; font-size: 32px; line-height: 68px; text-align: center; white-space: nowrap; }
+.done .stamp, .seal { border: var(--u) solid #e2483a; color: #ff6a58; }
+.done .stamp { line-height: calc(72px - var(--u) * 2); font-size: 32px; letter-spacing: -2px; transform: rotate(-8deg); animation: press 0.3s steps(5); }
+@keyframes press { from { transform: rotate(-8deg) scale(2.2); opacity: 0; } 70% { transform: rotate(-8deg) scale(0.9); opacity: 1; } }
+.item { position: relative; }
+.seal { position: absolute; z-index: 1; top: calc(var(--u) * 6); right: calc(var(--u) * 6); padding: 2px 8px; background: #fff6e6; color: #c2281c; border-color: #c2281c; line-height: 1.4; transform: rotate(6deg); }
+
 @media (max-aspect-ratio: 1/1) {
   .nori { padding: 16px 16px calc(var(--u) * 16); }
   .item { padding: calc(var(--u) * 5); }
@@ -203,4 +222,4 @@ figcaption { margin-top: 6px; color: #a9b8a6; }
   .nori h2 { font-size: 16px; }
   .nori:not(.item) h2::before { content: "■ "; color: #e0a33e; }
 }
-@media (prefers-reduced-motion: reduce) { #fuda button.flip { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #fuda button.flip, .done .stamp { animation: none; } }

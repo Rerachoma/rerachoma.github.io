@@ -13,7 +13,7 @@
   <meta property="og:image" content="https://rerachoma.github.io/images/ogp-noren.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="images/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="noren/noren.css?v=d4052f69">
+  <link rel="stylesheet" href="noren/noren.css?v=ef307108">
 </head>
 <body>
   <h1 class="sr">れらっちょまの電子工作ポートフォリオ</h1>
@@ -36,9 +36,10 @@
   <button type="button" id="staff" aria-label="店員さんを呼ぶ"></button>
   <p id="say" role="status" hidden></p>
 
-  <!-- 店員さんを何度もタップすると始まる腕相撲 -->
+  <!-- 店員さんを何度もタップすると始まる勝負（3D。noren/battle.js） -->
   <div id="fight" hidden>
-    <div class="top"><span>あなた</span><span class="pull"><span></span></span><span class="foe"></span><button type="button" class="quit" aria-label="勝負をやめる">×</button></div>
+    <canvas id="arena" aria-hidden="true"></canvas>
+    <div class="top"><span>あなた</span><span class="hp mine"><span></span></span><span class="hp foe"><span></span></span><span class="name"></span><button type="button" class="quit" aria-label="勝負をやめる">×</button></div>
     <p class="big" role="status"></p>
     <p class="note"></p>
     <div class="choice"></div>
@@ -56,6 +57,7 @@
 
   <noscript><style>#enter { display: none; }</style><p>このページは JavaScript を使います。<a href="works/works-list.html">作品の一覧</a></p></noscript>
   <script src="content.js?v=242d20f0"></script>
-  <script src="noren/noren.js?v=fcf14a26"></script>
+  <script src="noren/battle.js?v=15407b36"></script>
+  <script src="noren/noren.js?v=643f4153"></script>
 </body>
 </html>
