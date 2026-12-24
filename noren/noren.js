@@ -988,7 +988,6 @@
     e.target.setAttribute("aria-pressed", !!audio);
     SOUND.wood();
   });
-  try { sessionStorage.removeItem("home"); } catch {}   // 記事のページの「戻る」を、この版に向ける
   layout();
   welcome().then(go);
   document.fonts.load('16px "Dot"', "れらっちょま").then(() => { letters(); draw(); });

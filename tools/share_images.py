@@ -52,7 +52,7 @@ def main():
     server.shutdown()
 
     ver = {n: hashlib.md5((ROOT / "images" / n).read_bytes()).hexdigest()[:8] for n in ("ogp-shop.png", "icon-32.png", "icon-180.png")}
-    for f in [ROOT / "index.html", ROOT / "shell/index.html", *map(Path, glob.glob(str(ROOT / "works/*.html")))]:
+    for f in [ROOT / "index.html", *map(Path, glob.glob(str(ROOT / "works/*.html")))]:
         up = "" if f.parent == ROOT else "../"
         s = f.read_bytes().decode("utf-8")
         s, a = re.subn(r'(property="og:image" content=")[^"]*', rf'\g<1>{SITE}images/ogp-shop.png?v={ver["ogp-shop.png"]}', s)

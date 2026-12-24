@@ -31,10 +31,3 @@
   }));
   apply();
 })();
-
-// ===== 「戻る」の行き先：黒い画面の版から来た人は、その版へ戻す =====
-try {
-  if (sessionStorage.getItem("home") === "shell") {
-    document.querySelectorAll('a[href^="../index.html"]').forEach(a => a.setAttribute("href", a.getAttribute("href").replace("../", "../shell/")));
-  }
-} catch {}

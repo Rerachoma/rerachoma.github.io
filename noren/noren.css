@@ -40,7 +40,7 @@ p { margin: 0 0 1em; }
 #paper p { margin: 0; }
 #paper .how { color: #a3241d; }
 #paper a { color: #33241a; }
-#paper .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+#paper .row { text-align: right; }
 #sound { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
 /* おまかせボタンと給水（絵は noren.js が描く。ここは押せる範囲だけ） */
