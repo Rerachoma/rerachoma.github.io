@@ -120,7 +120,7 @@
     big = Math.round(tall ? W * 0.95 : Math.min((R - L) * 0.86, 250)) & ~1;
     rim = H - Math.round(big * (tall ? 0.36 : 0.27));
     bowls = {};
-    scene = null;
+    scene = null; puppet = null;
 
     document.body.classList.toggle("tall", tall);
     const across = tall ? 20 : 17, gap = tall ? 4 : 4, n = MENU.length;
@@ -314,7 +314,7 @@
     { name: "先輩",   cloth: ["#2f5a45", "#213f31", "#4b8266"], hello: "後輩が世話になったな。",   win: "やるじゃないか…。店長を呼んでくる！", lose: "出直してきな。" },
     { name: "店長",   cloth: ["#3a3438", "#262226", "#5e555b"], hello: "……来なさい。",             win: "見事だ。のれんを金色にしておこう。",   lose: "百年早い。" },
   ];
-  let jolt = 0, mad = 0, visit = false, visitTimer = 0, fight = null, champion = false;
+  let jolt = 0, hail = false, mad = 0, visit = false, visitTimer = 0, fight = null, champion = false;
   try { champion = !!localStorage.getItem("noren-champion"); } catch {}
   const now = { item: null, blind: 0, staff: 0, bow: 0, side: 0, push: 0, water: 0, eat: 0 };
   const puff = [0, 0, 0, 0, 0, 0];                 // のれんの1枚ずつの、ゆれの大きさ
@@ -401,60 +401,42 @@
     const v = desk - top0 - hood, half = Math.min(v * 0.41, (R - L) * 0.37);
     return { v, half, chin: top0 + hood + v * 0.17, neck: top0 + hood + v * 0.23, arm: half * 0.2 };
   }
-  function drawStaff(x, small) {                  // 目はのれんでかくれて、口元だけ見える
-    const { bow, side, push } = now, who = RIVALS[0], [C1, C2, C3] = who.cloth, { v, half: S, chin, neck, arm } = shape();
-    const dy = Math.round(bow * 8), ny = neck + dy, cy = chin + dy, SKIN = ["#e9b78f", "#c08660", "#f8d3b1"];
-    // 首と体（なで肩から胴へ）
-    box(B, x - S * 0.2, cy - 6, S * 0.4, ny - cy + 16, SKIN[1]);
-    for (let y = Math.round(ny); y < desk; y++) {
-      const k = (y - ny) / (v * 0.17), w = Math.round(k < 1 ? S * (0.24 + 0.6 * Math.sqrt(1 - (1 - k) ** 2)) : S * (0.84 - 0.1 * Math.min(1, (y - ny - v * 0.17) / (v * 0.4))));
-      box(B, x - w, y, w * 2, 1, C1); box(B, x - w, y, 2, 1, C3); box(B, x + w - S * 0.2, y, S * 0.2, 1, C2);
+  // 店の人は battle.js の立体モデル。今の動き（おじぎ、丼を持つ、呼ばれた、怒った）から姿勢を決める
+  let puppet = null, posed = 0, gaze = [0, 0], gazeAt = -1e9;
+  function drawStaff(slide, small) {
+    const w = R - L, h = desk - top0, { v } = shape(), F = v * 0.606 * 3.05, t = performance.now(), dt = calm ? 0 : Math.min(0.1, (t - posed) / 1000), fresh = t - posed > 500;
+    if (!puppet) { const c = document.createElement("canvas"); puppet = { c, ...Battle({ canvas: c, W: w, H: h, lv: 0, rival: RIVALS[0], still: true }) }; }
+    posed = t;
+    const { bow, side, push } = now, T = calm ? 0 : t / 1000, sway = Math.sin(T * 1.8), talking = !say.hidden, walk = 1 - slide;
+    const near = t - gazeAt < 4000, look = near ? Math.max(-0.7, Math.min(0.7, (gaze[0] - cx) / (w * 0.75))) : Math.sin(T * 0.7) * Math.max(0, Math.sin(T * 0.31)) * 0.45;   // 触った方を見る。何もなければ、ときどき見回す
+    const p = {
+      x: (slide - 1) * (w * 0.5 / F * 3.05 + 1), L: [-0.52, 0.1 + sway * 0.01, -0.5], R: [0.52, 0.1 + sway * 0.01, -0.5],
+      lean: 0.05 + sway * 0.012, twist: look * 0.25, look: look * 0.6, nod: near ? 0.06 : 0, y: sway * 0.01,
+      mood: talking ? "talk" : T % 3.7 < 0.13 && T ? "blink" : "smile",
+    };
+    if (walk > 0.02) { p.twist = -0.7 * Math.min(1, walk * 2); p.y = Math.abs(Math.sin(slide * 12)) * 0.05; }   // 横から歩いてくる
+    if (side > 0) {                                // 両手で丼を持ってきて、前へ差し出す
+      const out = Math.sin(Math.min(1, push * 1.4) * Math.PI), hx = small / 2 * 2.5 / F * (1 - push * 0.3);
+      if (push < 0.75) { p.L = [-hx, 0.2, -0.62 - out * 0.3]; p.R = [hx, 0.2, -0.62 - out * 0.3]; }
+      p.lean = 0.08 + out * 0.3; p.look = 0; p.twist *= 0.5; p.quick = 18;
     }
-    for (let k = 0; k < S * 0.42; k++) {          // えり
-      box(B, x - S * 0.24 + k * 0.56, ny + k, S * 0.48 - k * 1.12, 1, SKIN[0]);
-      box(B, x - S * 0.3 + k * 0.56, ny + k, 4, 2, "#efe6d0"); box(B, x + S * 0.3 - k * 0.56 - 4, ny + k, 4, 2, "#d6ccb4");
+    if (bow > 0) { p.lean = 0.5 * bow; p.nod = 0.3 * bow; p.look = p.twist = 0; p.L = [-0.3, 0.12, -0.32]; p.R = [0.3, 0.12, -0.32]; p.quick = 16; }
+    else if (hail) { p.R = [tall ? 0.56 : 0.72, 1.12 + Math.sin(T * 13) * 0.05, -0.32]; p.tilt = -0.05; }                         // 手を挙げてあいさつ
+    if (visit || mad > 4) {
+      if (mad < 3) { p.R = [tall ? 0.52 : 0.66, 0.98, -0.45]; p.lean = 0.12; }
+      else if (mad < 5) { p.tilt = 0.13; p.nod = 0.1; p.mood = talking ? "normal" : "smile"; }                       // 首をかしげる
+      else {                                       // のれんの下から、のぞき込む
+        const hot = mad > 7;
+        Object.assign(p, { y: -0.4, lean: 0.3, nod: -0.28, twist: look * 0.2, look: look * 0.5, tilt: hot ? Math.sin(T * 40) * 0.02 : 0.05, L: [-0.62, 0.52, -0.42], R: [0.62, 0.52, -0.42], mood: hot ? "throw" : "normal" });
+      }
     }
-    // 前かけ
-    const top = ny + v * 0.25, belt = ny + v * 0.5, aw = Math.round(S * 0.47);
-    [-1, 1].forEach(q => { for (let y = ny + v * 0.03; y < top + 1; y++) box(B, x + q * (S * 0.36 + (y - ny) * 0.12) - 2, y, 4, 1, q < 0 ? "#efe6d0" : "#d6ccb4"); });
-    box(B, x - aw, top, aw * 2, desk, "#efe6d0"); box(B, x + aw * 0.62, top, aw * 0.38, desk, "#d3c8ae"); box(B, x - aw, top, aw * 2, 1, "#fffaf0");
-    box(B, x - S * 0.76, belt, S * 1.52, 5, "#a3241d"); box(B, x - S * 0.76, belt, S * 1.52, 1, "#cf4a3b"); box(B, x - S * 0.76, belt + 5, S * 1.52, 1, "#7a6d55");
-    [-0.45, 0.1, 0.5].forEach(k => box(B, x + aw * k, belt + 7, 1, desk, "#d3c8ae"));
-    for (let k = 0; k < 24; k++) box(B, x - 12 + k, top + v * 0.11 + (k < 4 || k > 19 ? 0 : Math.abs((k + 2) % 8 - 4) - 2), 1, 2, "#31549a");   // 胸の抵抗マーク
-    // 顔（あごから口元）
-    const fw = Math.round(S * 0.36);
-    for (let y = top0; y < cy; y++) {
-      const k = Math.max(0, 1 - (cy - y) / (fw * 0.85)), w = Math.round(fw * Math.sqrt(1 - k * k * 0.75));
-      box(B, x - w, y, w * 2, 1, SKIN[0]); box(B, x - w, y, 2, 1, SKIN[2]); box(B, x + w - 4, y, 4, 1, SKIN[1]);
-    }
-    const z = Math.min(1, S / 44), my = Math.round(cy - 8 * z), at = (dx, dy, w, h, c) => box(B, x + dx * z, my + dy * z, Math.max(1, w * z), Math.max(1, h * z), c), angry = mad > 4;
-    at(-1, -8, 4, 3, SKIN[1]); at(-2, -9, 3, 3, SKIN[2]);
-    if (angry) { at(-5, 0, 10, 2, "#7a3420"); at(-7, 1, 2, 2, "#7a3420"); at(5, 1, 2, 2, "#7a3420"); }
-    else if (!say.hidden) { at(-6, -1, 12, 2, "#5c2416"); at(-5, 1, 10, 2, "#c4483a"); at(-3, 3, 6, 1, "#5c2416"); }
-    else { at(-5, 1, 10, 2, "#7a3420"); at(-7, 0, 2, 2, "#7a3420"); at(5, 0, 2, 2, "#7a3420"); }
-    if (!angry) [-1, 1].forEach(q => box(B, x + q * (fw - 6) - 2, my - 3, 5, 2, "#e89a7c"));
-    if (mad > 6) drawMad(x + S * 0.62, top0 + hood + 10);
-    // 腕：そでをまくって、ひじから先は素肌
-    const hold = side * (1 - push), reach = S * 0.86 + (small / 2 - S * 0.86) * hold;
-    [-1, 1].forEach(q => {
-      const sx = x + q * (S * 0.78), sy = ny + v * 0.14, ex = x + q * S * 0.98, ey = ny + v * 0.44, hx = x + q * reach, hy = desk - 12;
-      limb(ex, ey, hx, hy, arm * 0.78, arm * 0.62, q < 0 ? SKIN : [SKIN[0], SKIN[1], SKIN[0]]);
-      limb(sx, sy, ex, ey, arm * 1.12, arm, [C1, C2, C3]);
-      limb(ex + (hx - ex) * 0.12, ey + (hy - ey) * 0.12, ex + (hx - ex) * 0.2, ey + (hy - ey) * 0.2, arm * 0.9, arm * 0.86, ["#efe6d0", "#d3c8ae", "#fffaf0"]);
-      box(B, hx - 6, hy - 1, 12, 11, SKIN[0]); box(B, hx - 6, hy - 1, 2, 11, SKIN[2]); box(B, hx - 6, hy + 9, 12, 2, SKIN[1]);
-      [-2, 1, 4].forEach(f => box(B, hx + f, hy + 4, 1, 6, SKIN[1]));
-    });
+    puppet.draw(p, { F, HY: h - F * 1.05 / 2.5, CX: cx - L }, fresh ? 0 : dt);
+    B.drawImage(puppet.c, L + (t < jolt ? (Math.floor(t / 40) % 2 ? 1 : -1) : 0), top0);
+    if (mad > 7) drawMad(cx + v * 0.36, top0 + hood + 12);
   }
   function drawMad(x, y) {                        // 怒りマーク
     const k = Math.floor(tick / 2) % 2;
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { box(B, x + a * (3 + k) - 1, y + b * (6 + k) - 1, 3, 3, "#e23b2e"); box(B, x + a * (6 + k) - 1, y + b * (3 + k) - 1, 3, 3, "#e23b2e"); box(B, x + a * (4 + k) - 1, y + b * (4 + k) - 1, 3, 3, "#e23b2e"); });
-  }
-  // うで（2点をつなぐ、先の細い筒）
-  function limb(x1, y1, x2, y2, r1, r2, [mid, dark, light]) {
-    const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1));
-    [[1.5, 1.5, 0, dark], [0, 0, 0, mid], [-0.35, -0.35, 0.55, light]].forEach(([ox, oy, cut, color]) => {
-      for (let i = 0; i <= n; i++) { const k = i / n, q = (r1 + (r2 - r1) * k) * (1 - cut); oval(B, x1 + (x2 - x1) * k + ox * (cut ? q * 2 : 1), y1 + (y2 - y1) * k + oy * (cut ? q * 2 : 1), q, q, color); }
-    });
   }
   function drawBlind() {
     const { blind } = now, w = R - L, low = Math.round(top0 + hood + (desk - top0 - hood) * (1 - blind)), roll = 6 + Math.round(blind * 7), end = low - roll;
@@ -531,7 +513,7 @@
         const t = (tick / 22 + i / 8) % 1, x = (i % 2 ? L + 33 : R - 35) + Math.sin(tick / 5 + i) * 4;
         box(B, x - 3, desk - 54 - t * 40, 5 + t * 6, 4, `rgba(255,250,235,${(0.3 * (1 - t)).toFixed(2)})`);
       }
-      if (staff > 0) drawStaff(Math.round(L - small + (cx - L + small) * staff) + (performance.now() < jolt ? (tick % 2 ? 2 : -2) : 0), small);
+      if (staff > 0) drawStaff(staff, small);
       if (dish && push === 0) { dish.back(B); dish.front(B); }
       B.restore();
     }
@@ -580,7 +562,10 @@
     })());
   }
   const pause = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
-  function talk(text) { say.textContent = text; say.hidden = !text; }
+  function talk(text) {
+    say.textContent = text; say.hidden = !text;
+    if (tall) say.style.top = px(shape().neck + shape().v * (visit && mad > 4 ? 0.42 : 0.1));   // のぞき込んだ顔にかからないようにする
+  }
   function slide(up) {
     sheet.style.transform = up ? "none" : "translateY(100%)";
     if (calm) return;
@@ -689,7 +674,7 @@
   async function poke() {
     if (now.item || fight) return;
     mad++;
-    jolt = performance.now() + 120;
+    jolt = performance.now() + 120; puppet?.jolt(0.16);
     SOUND.wood();
     clearTimeout(visitTimer);
     visitTimer = setTimeout(leave, 3200);
@@ -937,6 +922,7 @@
     try { await enter(); } finally { gate.hidden = true; }
     await pause(200);
     talk(today().hello);
+    hail = true; await pause(900); hail = false;
     await move({ bow: 1 }, 220);
     await pause(650);
     await move({ bow: 0 }, 220);
@@ -970,6 +956,7 @@
   addEventListener("hashchange", () => fight ? stopFight() : go());
   addEventListener("resize", layout);
   body.addEventListener("scroll", eatUp, { passive: true });
+  ["pointermove", "pointerdown"].forEach(n => addEventListener(n, e => { gaze = [e.clientX / u, e.clientY / u]; gazeAt = performance.now(); }, { passive: true }));
   addEventListener("pointermove", e => {           // のれんに触れると、その1枚がゆれる
     const y = e.clientY / u - top0, x = e.clientX / u - cx, cloth = Math.min(24, Math.floor((R - L) / 6)), i = Math.floor(x / cloth + 3);
     if (y > 0 && y < 34 && i >= 0 && i < 6 && sheet.hidden) { puff[i] = 1; if (i) puff[i - 1] = Math.max(puff[i - 1], 0.5); if (i < 5) puff[i + 1] = Math.max(puff[i + 1], 0.5); }
@@ -1005,5 +992,7 @@
   layout();
   welcome().then(go);
   document.fonts.load('16px "Dot"', "れらっちょま").then(() => { letters(); draw(); });
+  // 店の人が見えている間は、なめらかに動くように細かく描き直す
+  if (!calm) setInterval(() => { if (!document.hidden && !fight && gate.hidden && sheet.hidden && now.blind > 0 && now.staff > 0 && performance.now() - posed > 30) draw(); }, 40);
   if (!calm) setInterval(() => { if (!document.hidden) { tick++; puff.forEach((v, i) => { puff[i] = v < 0.05 ? 0 : v * 0.88; }); if (!busy) draw(); } }, 120);
 })();

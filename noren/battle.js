@@ -1,5 +1,6 @@
 // ===== 店員さんとの勝負（3D） =====
 // 店員さんが投げてくる具を、おたまで打ち返す。立体は、三角形を1つずつ粗いドットの画面に塗って描いている（ライブラリなし）。
+// ふだんの店員さんも、同じ立体を使う：const p = Battle({ canvas, W, H, lv: 0, rival, still: true });  p.draw(姿勢, 置き場所, 秒数)
 // 使い方：const b = Battle({ canvas, W, H, lv, rival, gold, calm, sound, hud, tip, pop, end });  b.tap(x, y)  b.key()  b.stop()
 window.Battle = (() => {
   // ----- 強さ（弱い順）。hp：体力、gap：投げる間かく、fly：届くまでの秒数、pair：2つ同時、chili：唐辛子、back：打ち返しを打ち返す、bend：曲がる球、hurt：当たったときの痛さ -----
@@ -79,10 +80,11 @@ window.Battle = (() => {
   const LEFT = loft([[0.72, 0.53, 0.32], [0.95, 0.52, 0.29], [1.08, 0.34, 0.24]], 1, -0.62, -0.42), RIGHT = loft([[0.72, 0.53, 0.32], [0.95, 0.52, 0.29], [1.08, 0.34, 0.24]], 1, 0.42, 0.62);
   const DISH = loft([[-0.55, 0.34, 0.34], [-0.45, 0.5, 0.5], [-0.1, 0.86, 0.86], [0.25, 1, 1]], 14), POT = loft([[-1, 1, 1], [1, 1, 1]], 14), PLANE = { p: [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], q: Array(4).fill([0, 1, 0]), t: [[0, 1], [1, 1], [1, 0], [0, 0]], f: [[0, 1, 2], [0, 2, 3]] };
 
-  return function Battle({ canvas, W, H, lv, rival, gold, calm, sound, hud, tip, pop, end }) {
+  return function Battle({ canvas, W, H, lv, rival, gold, calm, sound, hud, tip, pop, end, still }) {
     const ctx = canvas.getContext("2d"), img = ctx.createImageData(W, H), out = new Uint32Array(img.data.buffer), deep = new Float32Array(W * H), who = new Uint8Array(W * H);
     canvas.width = W; canvas.height = H;
-    const tall = H > W, F = Math.min(W * 1.5, H * 0.95), HY = Math.round(H * 0.36), P = LEVEL[lv];
+    const tall = H > W, P = LEVEL[lv];
+    let F = Math.min(W * 1.5, H * 0.95), HY = Math.round(H * 0.36), CX = W / 2;   // 視野の広さと、画面の中心
     const side = clamp(W / 2 * 2.55 / F - 0.06, 0.7, 2.3);   // 開口部の柱の位置
 
     // ===== 三角形を塗る =====
@@ -90,7 +92,7 @@ window.Battle = (() => {
     let eye, id = 0;
     const NEAR = 0.16, SUN = unit([-0.55, 0.75, -0.65]);
     const look = () => { eye = M.of(M.rz(cam.roll), M.rx(cam.pitch), M.ry(-cam.yaw), M.move(-cam.x, -cam.y, -cam.z)); };
-    const toScreen = p => { const v = M.at(eye, p); return v[2] < NEAR ? null : [W / 2 + F * v[0] / v[2], HY - F * v[1] / v[2], v[2]]; };
+    const toScreen = p => { const v = M.at(eye, p); return v[2] < NEAR ? null : [CX + F * v[0] / v[2], HY - F * v[1] / v[2], v[2]]; };
     function tri(a, b, c, mat) {                   // 頂点：[x, y, z, 明るさ, 横, たて]
       const near = [a, b, c].filter(v => v[2] < NEAR).length;
       if (near === 3) return;
@@ -101,7 +103,7 @@ window.Battle = (() => {
       } else fill(a, b, c, mat);
     }
     function fill(a, b, c, mat) {
-      const ia = 1 / a[2], ib = 1 / b[2], ic = 1 / c[2], ax = W / 2 + F * a[0] * ia, ay = HY - F * a[1] * ia, bx = W / 2 + F * b[0] * ib, by = HY - F * b[1] * ib, cx = W / 2 + F * c[0] * ic, cy = HY - F * c[1] * ic;
+      const ia = 1 / a[2], ib = 1 / b[2], ic = 1 / c[2], ax = CX + F * a[0] * ia, ay = HY - F * a[1] * ia, bx = CX + F * b[0] * ib, by = HY - F * b[1] * ib, cx = CX + F * c[0] * ic, cy = HY - F * c[1] * ic;
       const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
       if (Math.abs(area) < 0.01) return;
       const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)), x1 = Math.min(W - 1, Math.floor(Math.max(ax, bx, cx) - 0.5)), y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)), y1 = Math.min(H - 1, Math.floor(Math.max(ay, by, cy) - 0.5)), k = 1 / area;
@@ -201,27 +203,29 @@ window.Battle = (() => {
         if (mood === "hurt") eyes.forEach(([x, q]) => { [0, 1, 2].forEach(i => { b(x + (q > 0 ? i : 3 - i), 12 + i, 2, 1, K); b(x + (q > 0 ? i : 3 - i), 16 - i, 2, 1, K); }); });
         else if (mood === "dizzy") eyes.forEach(([x]) => { b(x, 11, 5, 1, K); b(x, 11, 1, 6, K); b(x, 16, 6, 1, K); b(x + 5, 13, 1, 4, K); b(x + 2, 13, 4, 1, K); b(x + 2, 13, 1, 2, K); });
         else if (mood === "win") eyes.forEach(([x]) => { b(x, 14, 1, 2, K); b(x + 1, 13, 3, 1, K); b(x + 4, 14, 1, 2, K); });
+        else if (mood === "blink") eyes.forEach(([x]) => b(x, 15, 5, 1, K));
         else eyes.forEach(([x, q]) => { b(x, 13, 5, 4, "#fffdf6"); b(x + (q > 0 ? 2 : 1), 13, 2, 4, K); b(x, 12, 5, 1, K); b(x + (q > 0 ? 2 : 1), 13, 1, 1, "#ffffff"); });
         const h = lv === 2 ? 3 : 2;
-        eyes.forEach(([x, q]) => { for (let i = 0; i < 6; i++) { const inn = q > 0 ? i : 5 - i, up = mood === "win" ? 0 : mood === "hurt" || mood === "dizzy" ? 2 - inn * 0.4 : inn * 0.5; b(x + i, 8 + Math.round(up), 1, h, brow); } });
+        eyes.forEach(([x, q]) => { for (let i = 0; i < 6; i++) { const inn = q > 0 ? i : 5 - i, up = ["win", "smile", "talk", "blink"].includes(mood) ? 1 - inn * 0.2 : mood === "hurt" || mood === "dizzy" ? 2 - inn * 0.4 : inn * 0.5; b(x + i, 8 + Math.round(up), 1, h, brow); } });
         if (lv === 2) { b(8, 20, 16, 3, "#f3efe6"); b(6, 22, 4, 5, "#f3efe6"); b(22, 22, 4, 5, "#f3efe6"); b(9, 26, 14, 6, "#f3efe6"); }
         if (mood === "throw") { b(11, 22, 10, 5, "#5c2416"); b(12, 22, 8, 2, "#fffdf6"); b(13, 25, 6, 2, "#c4483a"); }
         else if (mood === "hurt") { b(12, 22, 8, 5, "#5c2416"); b(14, 25, 4, 2, "#c4483a"); }
         else if (mood === "dizzy") [0, 1, 2, 3].forEach(i => b(11 + i * 3, 23 + i % 2, 3, 1, "#7a3420"));
-        else if (mood === "win") { b(10, 21, 12, 2, "#5c2416"); b(11, 21, 10, 1, "#fffdf6"); b(11, 23, 10, 2, "#c4483a"); }
+        else if (mood === "smile" || mood === "blink") { b(11, 23, 10, 1, "#7a3420"); b(10, 22, 1, 1, "#7a3420"); b(21, 22, 1, 1, "#7a3420"); b(14, 24, 4, 1, D); }
+        else if (mood === "win" || mood === "talk") { b(10, 21, 12, 2, "#5c2416"); b(11, 21, 10, 1, "#fffdf6"); b(11, 23, 10, 2, "#c4483a"); }
         else { b(12, 23, 8, 1, "#7a3420"); b(11, 24, 1, 1, "#7a3420"); b(20, 22, 1, 1, "#7a3420"); }
         if (lv === 1) { b(14, 27, 4, 3, "#6b3a1e"); }
       }));
     }
-    const man = { x: 0, y: 0, lean: 0, twist: 0, tilt: 0, nod: 0, L: [-0.38, 0.55, -0.55], R: [0.38, 0.55, -0.55], z: 3.05 };
+    const man = { x: 0, y: 0, lean: 0, twist: 0, tilt: 0, nod: 0, look: 0, L: [-0.38, 0.55, -0.55], R: [0.38, 0.55, -0.55], z: 3.05 };
     let mood = "normal", hold = null, handAt = [0, 1, 2.6];
     const root = () => M.of(M.move(man.x, man.y, man.z), M.ry(man.twist), M.rz(man.tilt), M.rx(-man.lean));
     function staff() {
       const m = root(), at = p => M.at(m, p);
       id = 2;
       put(TORSO, KIMONO, m); put(APRON, MARK, m); put(OBI, RED, m); put(LEFT, CREAM, m); put(RIGHT, CREAM, m);
-      tube(at([0, 1.02, 0]), at([0, 1.28, -0.02]), 0.13, 0.12, SKIN);
-      const h = M.of(m, M.move(0, 1.5, -0.04), M.rx(-man.nod), M.size(0.31, 0.36, 0.3));
+      tube(at([0, 1.02, 0]), at([0, 1.28, -0.02]), 0.13, 0.12, SKIN); put(SMALL, SKIN, M.of(m, M.move(0, 1.03, -0.12), M.size(0.14, 0.11, 0.1)));   // 首とえり元
+      const h = M.of(m, M.move(0, 1.5, -0.04), M.ry(man.look), M.rx(-man.nod), M.size(0.31, 0.36, 0.3));
       id = 3;
       put(SPHERE, face(mood), h);
       [-1, 1].forEach(q => put(SMALL, SKIN, M.of(h, M.move(q * 1, -0.05, 0.05), M.size(0.16, 0.24, 0.2))));
@@ -368,6 +372,16 @@ window.Battle = (() => {
       tube(b, a, 0.02, 0.014, STEEL); blob(inv([tail[0], tail[1], tail[2]]), 0.07, SKIN);
       put(CUP, STEEL, M.of(M.move(...add(a, mul(d, 0.05))), M.ry(cam.yaw), M.rx(-0.9), M.size(0.1, 0.085, 0.1)));
     }
+    const edge = [];
+    function outline() {
+      // ふちどり：手前のものと奥のものの境目を暗くする
+      for (let y = 0; y < H - 1; y++) for (let x = 0, i = y * W; x < W - 1; x++, i++) {
+        const a = who[i];
+        for (const j of [i + 1, i + W]) { const b = who[j]; if (a !== b && (a > 1 || b > 1)) { const n = deep[i] > deep[j] ? i : j; if (who[n] > 1) { const c = out[n]; edge.push(n, (255 << 24 | ((c >> 16 & 255) * 0.36 | 0) << 16 | ((c >> 8 & 255) * 0.3 | 0) << 8 | ((c & 255) * 0.36 | 0)) >>> 0); } } }
+      }
+      for (let i = 0; i < edge.length; i += 2) out[edge[i]] = edge[i + 1];
+      edge.length = 0;
+    }
     function render() {
       out.fill(0xff0c1a2b); deep.fill(0); who.fill(0);
       if (shake > 0 && !calm) { cam.x += (Math.random() - 0.5) * shake * 0.16; cam.y += (Math.random() - 0.5) * shake * 0.12; }
@@ -382,18 +396,11 @@ window.Battle = (() => {
       }
       if (state !== "end") drawLadle();
       bits.forEach(b => dot(b.p, b.s, b.c));
-      // ふちどり：手前のものと奥のものの境目を暗くする
-      for (let y = 0; y < H - 1; y++) for (let x = 0, i = y * W; x < W - 1; x++, i++) {
-        const a = who[i];
-        for (const j of [i + 1, i + W]) { const b = who[j]; if (a !== b && (a > 1 || b > 1)) { const n = deep[i] > deep[j] ? i : j; if (who[n] > 1) { const c = out[n]; edge.push(n, (255 << 24 | ((c >> 16 & 255) * 0.36 | 0) << 16 | ((c >> 8 & 255) * 0.3 | 0) << 8 | ((c & 255) * 0.36 | 0)) >>> 0); } } }
-      }
-      for (let i = 0; i < edge.length; i += 2) out[edge[i]] = edge[i + 1];
-      edge.length = 0;
+      outline();
       for (const s of splats) for (let y = -s.r; y <= s.r; y++) { const w = Math.sqrt(Math.max(0, s.r * s.r - y * y)), Y = Math.round(s.y + y); if (Y >= 0 && Y < H) for (let x = Math.max(0, Math.round(s.x - w)); x < Math.min(W, s.x + w); x++) if (BAYER[(Y & 3) * 4 + (x & 3)] + 0.5 < s.t * 1.5) out[Y * W + x] = s.c; }
       if (white > 0 && !calm) for (let i = 0; i < out.length; i++) if (who[i] === 3 && (i + (i / W | 0)) % 2) out[i] = 0xffe6f6ff;
       ctx.putImageData(img, 0, 0);
     }
-    const edge = [];
     function loop(now) {
       if (!live) return;
       raf = requestAnimationFrame(loop);
@@ -401,6 +408,20 @@ window.Battle = (() => {
       if (slowFor > 0) { slowFor -= real; slow = 0.22; } else slow = 1;
       step(real * slow); render();
     }
+    // ----- ふだんの店員さん：背景なしで、店員さんだけを描く -----
+    if (still) return {
+      draw(pose, view, dt) {                       // view：{ F, HY, CX }（元の画面のどこに立たせるか）
+        ({ F, HY, CX } = view); mood = pose.mood; man.x = pose.x;
+        const p = { lean: 0, twist: 0, tilt: 0, nod: 0, look: 0, y: 0, ...pose }, q = dt ? 1 - Math.exp(-dt * (pose.quick || 10)) : 1;
+        ["lean", "twist", "tilt", "nod", "look", "y"].forEach(k => { man[k] = mix(man[k], p[k], q); });
+        ["L", "R"].forEach(k => { man[k] = man[k].map((v, i) => mix(v, p[k][i], q)); });
+        Object.assign(cam, { x: 0, y: 1.05, z: 0 });
+        out.fill(0); deep.fill(0); who.fill(0);
+        look(); staff(); outline();
+        ctx.putImageData(img, 0, 0);
+      },
+      jolt(n) { man.nod += n; man.lean -= n * 0.4; },
+    };
     report(); step(0); render(); raf = requestAnimationFrame(n => { last = n; loop(n); });
 
     function swingTo(x, y) { swing = [(x - W / 2) / F * 0.95, -(y - HY) / F * 0.95, 0.95]; swingAt = performance.now(); }
