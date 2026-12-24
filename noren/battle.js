@@ -1,6 +1,6 @@
 // ===== 店員さんとの勝負（3D） =====
 // 店員さんが投げてくる具を、おたまで打ち返す。立体は、三角形を1つずつ粗いドットの画面に塗って描いている（ライブラリなし）。
-// ふだんの店員さんも、同じ立体を使う：const p = Battle({ canvas, W, H, lv: 0, rival, still: true });  p.draw(姿勢, 置き場所, 秒数)
+// ふだんの店員さんも、同じ立体を使う：const p = Battle({ canvas, W, H, lv: 0, rival, still: { half, shelf } });  p.draw(姿勢, 置き場所, 秒数, 時刻, 視点)
 // 使い方：const b = Battle({ canvas, W, H, lv, rival, gold, calm, sound, hud, tip, pop, end });  b.tap(x, y)  b.key()  b.stop()
 window.Battle = (() => {
   // ----- 強さ（弱い順）。hp：体力、gap：投げる間かく、fly：届くまでの秒数、pair：2つ同時、chili：唐辛子、back：打ち返しを打ち返す、bend：曲がる球、hurt：当たったときの痛さ -----
@@ -80,12 +80,12 @@ window.Battle = (() => {
   const LEFT = loft([[0.72, 0.53, 0.32], [0.95, 0.52, 0.29], [1.08, 0.34, 0.24]], 1, -0.62, -0.42), RIGHT = loft([[0.72, 0.53, 0.32], [0.95, 0.52, 0.29], [1.08, 0.34, 0.24]], 1, 0.42, 0.62);
   const DISH = loft([[-0.55, 0.34, 0.34], [-0.45, 0.5, 0.5], [-0.1, 0.86, 0.86], [0.25, 1, 1]], 14), POT = loft([[-1, 1, 1], [1, 1, 1]], 14), PLANE = { p: [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], q: Array(4).fill([0, 1, 0]), t: [[0, 1], [1, 1], [1, 0], [0, 0]], f: [[0, 1, 2], [0, 2, 3]] };
 
-  return function Battle({ canvas, W, H, lv, rival, gold, calm, sound, hud, tip, pop, end, still }) {
+  return function Battle({ canvas, W, H, lv, rival, gold, calm, sound, hud, tip, pop, end, still, from }) {
     const ctx = canvas.getContext("2d"), img = ctx.createImageData(W, H), out = new Uint32Array(img.data.buffer), deep = new Float32Array(W * H), who = new Uint8Array(W * H);
     canvas.width = W; canvas.height = H;
     const tall = H > W, P = LEVEL[lv];
     let F = Math.min(W * 1.5, H * 0.95), HY = Math.round(H * 0.36), CX = W / 2;   // 視野の広さと、画面の中心
-    const side = clamp(W / 2 * 2.55 / F - 0.06, 0.7, 2.3);   // 開口部の柱の位置
+    const side = still ? still.half : clamp(W / 2 * 2.55 / F - 0.06, 0.7, 2.3);   // 開口部の柱の位置
 
     // ===== 三角形を塗る =====
     const cam = { x: 0, y: 1, z: -1.9, yaw: 0, pitch: 0, roll: 0 };
@@ -133,7 +133,7 @@ window.Battle = (() => {
       for (let i = 0; i < shape.p.length; i++) {
         const p = M.at(e, shape.p[i]), q = shape.q[i], a = q[0] * sx, b = q[1] * sy, c = q[2] * sz;
         const v = unit([m[0] * a + m[1] * b + m[2] * c, m[4] * a + m[5] * b + m[6] * c, m[8] * a + m[9] * b + m[10] * c]);
-        n.push([p[0], p[1], p[2], glow || 0.4 + 0.5 * Math.max(0, v[0] * SUN[0] + v[1] * SUN[1] + v[2] * SUN[2]) + 0.12 * Math.max(0, v[1]), shape.t[i][0], shape.t[i][1]]);
+        n.push([p[0], p[1], p[2], typeof glow === "function" ? glow(...M.at(m, shape.p[i])) : glow || 0.4 + 0.5 * Math.max(0, v[0] * SUN[0] + v[1] * SUN[1] + v[2] * SUN[2]) + 0.12 * Math.max(0, v[1]), shape.t[i][0], shape.t[i][1]]);
       }
       for (const t of shape.f) tri(n[t[0]], n[t[1]], n[t[2]], mat);
     }
@@ -164,15 +164,38 @@ window.Battle = (() => {
     for (let i = 0; i <= 12; i++) for (let j = 0; j <= 3; j++) { CLOTH.p.push([i / 6 - 1, 1 - j / 3, 0]); CLOTH.q.push([0, 0, -1]); CLOTH.t.push([Math.min(0.9999, i / 12), Math.min(0.9999, j / 3)]); if (i && j) { const a = i * 4 + j; CLOTH.f.push([a - 5, a - 4, a - 1], [a - 1, a - 4, a]); } }
     const BLIND = picture(16, 3, b => { b(0, 0, 16, 1, "#d9b368"); b(0, 1, 16, 1, "#c1954c"); b(0, 2, 16, 1, "#5f3f1b"); b(11, 0, 2, 2, "#94692f"); }); BLIND.nx = 6; BLIND.ny = 9;
 
-    function room(t) {
+    // 奥の壁。細かく分けて、真ん中ほど明るく、はしほど暗くする
+    const WALL = { p: [], q: [], t: [], f: [] };
+    for (let j = 0; j <= 8; j++) for (let i = 0; i <= 14; i++) { WALL.p.push([i / 7 - 1, 1 - j / 4, 0]); WALL.q.push([0, 0, -1]); WALL.t.push([i / 14, j / 8]); if (i && j) { const a = j * 15 + i; WALL.f.push([a - 16, a - 15, a - 1], [a - 1, a - 15, a]); } }
+    const lamp = (x, y) => clamp(0.74 - 0.13 * Math.hypot(x * 0.75, (y - 0.95) * 1.1), 0.3, 0.75);
+    const POTLIT = paint("#a3adb5"), SHADOW = paint("#4b341d"), DOOR = paint("#59626a"), BENCH = paint("#8a949c"), SAUCE = paint("#b52c23"), CAPC = paint("#2b1509");
+    // 厨房。half：見えている幅の半分、shelf：棚の高さ
+    const potAt = half => clamp(half * 1.6 - 0.52, 0.86, 2);
+    function kitchen(half, shelf) {
       id = 0;
-      put(BOX, TILE, M.of(M.move(0, 1, 5.05), M.size(4.6, 3, 0.05)), 0.5);
-      put(BOX, STEEL, M.of(M.move(0, -0.5, 4.5), M.size(4.6, 0.55, 0.5)));
-      put(BOX, DARKWOOD, M.of(M.move(0, 1.62, 4.75), M.size(4.6, 0.05, 0.25)));
-      for (let x = -3.2, i = 0; x <= 3.2; x += 0.62, i++) for (let k = 0; k < 1 + Math.floor(noise(i * 3 + 1) * 3); k++) put(DISH, SHELFWARE, M.of(M.move(x, 1.76 + k * 0.1, 4.66), M.size(0.2, 0.16, 0.2)));   // 棚の丼
-      const px = Math.min(1.75, side * 0.95);
-      [[-px, 0.42, 0.4], [px, 0.36, 0.3]].forEach(([x, r, h]) => { put(POT, POTC, M.of(M.move(x, 0.05 + h, 4.35), M.size(r, h, r))); put(POT, STEEL, M.of(M.move(x, 0.05 + h * 2, 4.35), M.size(r * 1.06, 0.035, r * 1.06))); });
-      for (let i = 0; i < 14; i++) { const k = (t * 0.35 + i / 14) % 1; dot([(i % 2 ? px : -px) + Math.sin(t * 2 + i) * 0.12, 0.8 + k * 1.3, 4.3], 0.1 + k * 0.16, 0xffc6dbe8, 0.42 * (1 - k)); }
+      put(WALL, TILE, M.of(M.move(0, 1, 5), M.size(4.6, 3, 1)), lamp);
+      put(BOX, SHADOW, M.of(M.move(0, shelf - 0.13, 4.98), M.size(4.6, 0.06, 0.01)), 0.5);                          // 棚の影
+      put(BOX, DOOR, M.of(M.move(0, -0.55, 4.55), M.size(4.6, 0.52, 0.45)));                                       // 調理台
+      put(BOX, BENCH, M.of(M.move(0, 0, 4.5), M.size(4.6, 0.045, 0.52)));
+      for (let x = -4.2; x < 4.4; x += 0.95) put(BOX, paint2("#343a40"), M.of(M.move(x, -0.55, 4.09), M.size(0.012, 0.48, 0.01)));
+      put(BOX, WOOD, M.of(M.move(0, shelf, 4.75), M.size(4.6, 0.04, 0.25)));
+      for (let x = -3.4, i = 0; x <= 3.4; x += 0.6, i++) {                                                       // 棚の丼とびん
+        id = 11 + i % 2;
+        if (i % 4 === 3) { put(POT, SAUCE, M.of(M.move(x, shelf + 0.2, 4.7), M.size(0.1, 0.17, 0.1))); put(POT, CAPC, M.of(M.move(x, shelf + 0.41, 4.7), M.size(0.05, 0.05, 0.05))); }
+        else for (let k = 0; k < 1 + Math.floor(noise(i * 3 + 1) * 3); k++) put(DISH, SHELFWARE, M.of(M.move(x, shelf + 0.13 + k * 0.1, 4.66), M.size(0.2, 0.16, 0.2)));
+      }
+      id = 13;
+      for (let i = 0; i < 4; i++) { const x = half * 1.62 - 0.14 - i * 0.2, y = shelf - 0.05; tube([x, y, 4.52], [x, y - 0.38, 4.52], 0.014, 0.014, STEEL); put(SMALL, i % 2 ? POTC : STEEL, M.of(M.move(x, y - 0.46, 4.52), M.size(0.085, 0.09, 0.06))); }   // おたま
+      const px = potAt(half);
+      [[-px, 0.42, 0.4], [px, 0.36, 0.3]].forEach(([x, r, h]) => {                                               // 寸胴なべ
+        id = 10; put(POT, POTLIT, M.of(M.move(x, 0.02 + h, 4.4), M.size(r, h + 0.03, r))); put(POT, WHITE, M.of(M.move(x, 0.05 + h * 2, 4.4), M.size(r * 1.06, 0.03, r * 1.06)));
+        put(DISC, paint2("#c98a45"), M.of(M.move(x, 0.02 + h * 2, 4.4), M.rx(Math.PI / 2), M.size(r * 0.95, r * 0.95, 0.01)), 0.6);
+        [-1, 1].forEach(q => put(BOX, POTC, M.of(M.move(x + q * (r + 0.05), h * 1.5, 4.4), M.size(0.06, 0.03, 0.07))));
+      });
+    }
+    function steam(t, half) { const px = potAt(half); for (let i = 0; i < 14; i++) { const k = (t * 0.35 + i / 14) % 1; dot([(i % 2 ? px : -px) + Math.sin(t * 2 + i) * 0.12, 0.8 + k * 1.3, 4.3], 0.1 + k * 0.16, 0xffc6dbe8, 0.42 * (1 - k)); } }
+    function room(t) {
+      kitchen(side, 1.62); steam(t, side); id = 0;
       [-side - 0.12, side + 0.12].forEach(x => put(BOX, WOOD, M.of(M.move(x, 1, 2.55), M.size(0.12, 2.6, 0.1))));   // 柱
       [-1, 1].forEach(q => put(BOX, DARKWOOD, M.of(M.move(q * (side + 2.24), 1, 2.6), M.size(2, 2.6, 0.06))));
       put(BOX, WOOD, M.of(M.move(0, 2.62, 2.5), M.size(side + 0.3, 0.06, 0.1)));
@@ -353,7 +376,11 @@ window.Battle = (() => {
       shake = Math.max(0, shake - dt); white = Math.max(0, white - dt); lunge = Math.max(0, lunge - dt * 4);
       // カメラ：店に顔を出す → 構える → 目を回したら乗り出す → 決着で回りこむ
       const c = { x: Math.sin(t * 1.1) * 0.07 + man.x * 0.25, y: 1 + Math.sin(t * 2.2) * 0.012, z: 0, yaw: 0, pitch: 0, roll: 0 };
-      if (state === "in") { const k = clamp(t / 1.5, 0, 1), e = 1 - (1 - k) ** 3; Object.assign(cam, { x: (1 - e) * -0.9, y: 1 + (1 - e) * 0.25, z: -1.9 * (1 - e), yaw: (1 - e) * 0.32, roll: 0, pitch: 0 }); if (calm) Object.assign(cam, c); }
+      if (state === "in" && from && !calm) {         // ふだんの席から、そのまま前のめりになって始まる
+        const k = clamp(t / 1.6, 0, 1), e = k * k * (3 - 2 * k);
+        F = mix(from.F, F1, e); HY = mix(from.HY, HY1, e); CX = mix(from.CX, CX1, e);
+        Object.assign(cam, { x: mix(from.x, c.x, e), y: mix(from.y, c.y, e), z: -Math.sin(e * Math.PI) * 0.35, yaw: 0, pitch: 0, roll: 0 });
+      } else if (state === "in") { const k = clamp(t / 1.5, 0, 1), e = 1 - (1 - k) ** 3; Object.assign(cam, { x: (1 - e) * -0.9, y: 1 + (1 - e) * 0.25, z: -1.9 * (1 - e), yaw: (1 - e) * 0.32, roll: 0, pitch: 0 }); if (calm) Object.assign(cam, c); }
       else {
         if (phase === "dizzy" && !calm) Object.assign(c, { z: 1.02 + lunge * 0.12, y: 1.18, x: man.x });
         if (phase === "down" && !calm) Object.assign(c, { x: tall ? -0.42 : -0.7, yaw: tall ? 0.18 : 0.3, z: tall ? -0.2 : 0.1, y: 1.12, pitch: tall ? -0.16 : -0.1 });
@@ -399,6 +426,7 @@ window.Battle = (() => {
       outline();
       for (const s of splats) for (let y = -s.r; y <= s.r; y++) { const w = Math.sqrt(Math.max(0, s.r * s.r - y * y)), Y = Math.round(s.y + y); if (Y >= 0 && Y < H) for (let x = Math.max(0, Math.round(s.x - w)); x < Math.min(W, s.x + w); x++) if (BAYER[(Y & 3) * 4 + (x & 3)] + 0.5 < s.t * 1.5) out[Y * W + x] = s.c; }
       if (white > 0 && !calm) for (let i = 0; i < out.length; i++) if (who[i] === 3 && (i + (i / W | 0)) % 2) out[i] = 0xffe6f6ff;
+      if (from?.cover && state === "in" && t < 0.45) { const k = 1 - t / 0.45; for (let i = 0; i < out.length; i++) if (BAYER[((i / W | 0) & 3) * 4 + (i % W & 3)] + 0.5 < k) out[i] = from.cover[i]; }   // 前の画面から、点々でとけるように変わる
       ctx.putImageData(img, 0, 0);
     }
     function loop(now) {
@@ -409,19 +437,40 @@ window.Battle = (() => {
       step(real * slow); render();
     }
     // ----- ふだんの店員さん：背景なしで、店員さんだけを描く -----
-    if (still) return {
-      draw(pose, view, dt) {                       // view：{ F, HY, CX }（元の画面のどこに立たせるか）
-        ({ F, HY, CX } = view); mood = pose.mood; man.x = pose.x;
-        const p = { lean: 0, twist: 0, tilt: 0, nod: 0, look: 0, y: 0, ...pose }, q = dt ? 1 - Math.exp(-dt * (pose.quick || 10)) : 1;
-        ["lean", "twist", "tilt", "nod", "look", "y"].forEach(k => { man[k] = mix(man[k], p[k], q); });
-        ["L", "R"].forEach(k => { man[k] = man[k].map((v, i) => mix(v, p[k][i], q)); });
-        Object.assign(cam, { x: 0, y: 1.05, z: 0 });
-        out.fill(0); deep.fill(0); who.fill(0);
-        look(); staff(); outline();
+    if (still) {
+      const keep = [new Uint32Array(W * H), new Float32Array(W * H), new Uint8Array(W * H)];   // 視点が同じ間は、厨房の絵を使い回す
+      let kept = "";
+      return {
+      man,
+      draw(pose, view, dt, time, eye) {            // view：{ F, HY, CX }（元の画面のどこに立たせるか）、eye：視点のずれ（なければ、店員さんだけを描く）
+        const alone = !eye; eye = eye || { x: 0, y: 0 };
+        ({ F } = view); CX = view.CX + eye.x * F / 2.5; HY = view.HY - eye.y * F / 2.5;                 // のれんの面（z = 2.5）は動かさず、奥と手前だけがずれる
+        Object.assign(cam, { x: eye.x, y: 1.05 + eye.y, z: 0 }); look();
+        const key = [F, CX, HY].map(v => v.toFixed(2)).join();
+        if (alone) { out.fill(0); deep.fill(0); who.fill(0); }
+        else if (kept !== key) {
+          kept = key; out.fill(0xff0c1a2b); deep.fill(0); who.fill(0);
+          kitchen(side, still.shelf); id = 0;
+          [-1, 1].forEach(q => put(BOX, WOOD, M.of(M.move(q * (side + 0.1), 1, 2.62), M.size(0.1, 2.6, 0.12)), q < 0 ? 0.5 : 0.3));   // 窓の厚み
+          put(BOX, paint2("#8d5533"), M.of(M.move(0, -0.05, 2.57), M.size(side + 0.2, 0.05, 0.07)), 0.75);
+          keep[0].set(out); keep[1].set(deep); keep[2].set(who);
+        } else { out.set(keep[0]); deep.set(keep[1]); who.set(keep[2]); }
+        if (!alone) steam(time, side);
+        if (pose) {
+          mood = pose.mood; man.x = pose.x;
+          const p = { lean: 0, twist: 0, tilt: 0, nod: 0, look: 0, y: 0, ...pose }, q = dt ? 1 - Math.exp(-dt * (pose.quick || 10)) : 1;
+          ["lean", "twist", "tilt", "nod", "look", "y"].forEach(k => { man[k] = mix(man[k], p[k], q); });
+          ["L", "R"].forEach(k => { man[k] = man[k].map((v, i) => mix(v, p[k][i], q)); });
+          staff();
+        }
+        outline();
         ctx.putImageData(img, 0, 0);
       },
       jolt(n) { man.nod += n; man.lean -= n * 0.4; },
-    };
+      };
+    }
+    const F1 = F, HY1 = HY, CX1 = CX;              // 勝負の画面での視野
+    if (from) { Object.assign(man, from.man); F = from.F; HY = from.HY; CX = from.CX; }
     report(); step(0); render(); raf = requestAnimationFrame(n => { last = n; loop(n); });
 
     function swingTo(x, y) { swing = [(x - W / 2) / F * 0.95, -(y - HY) / F * 0.95, 0.95]; swingAt = performance.now(); }
@@ -447,7 +496,7 @@ window.Battle = (() => {
         const o = items.filter(o => o.dir > 0).sort((a, b) => place(a)[2] - place(b)[2])[0], s = o && toScreen(place(o));
         s ? tap(s[0], s[1]) : tap(W / 2, H * 0.5);
       },
-      begin() { state = "go"; t = 0; wait = 0.3; go("idle", 9); },
+      begin() { state = "go"; F = F1; HY = HY1; CX = CX1; t = 0; wait = 0.3; go("idle", 9); },
       stop() { live = false; cancelAnimationFrame(raf); },
       peek: () => ({ my, foe, phase, state, items: items.filter(o => o.dir > 0).map(o => ({ kind: o.kind, k: o.k, s: toScreen(place(o)) })) }),
     };
