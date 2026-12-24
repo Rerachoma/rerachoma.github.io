@@ -53,11 +53,11 @@ const ABOUT = [
   "小中高不登校から電通大に入りました。",
   "技術系に目覚めたのは大学3年からなので、遅れを取り戻すべく頑張っていきましょう！！",
   "",
-  '<a href="https://note.com/rera_choma">つぶやき（note）</a>',
 ];
 
 const CONTACT = [
   ["GitHub",  "https://github.com/Rerachoma"],
   ["X",       "https://x.com/rera_choma"],
+  ["note",    "https://note.com/rera_choma"],
   ["YouTube", "https://www.youtube.com/channel/UC1uvfmkrR9iApp3T-DoAY3Q"],
 ];
