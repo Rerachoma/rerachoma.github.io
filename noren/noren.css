@@ -41,6 +41,7 @@ p { margin: 0 0 1em; }
 #paper .how { color: #a3241d; }
 #paper a { color: #33241a; }
 #paper .row { text-align: right; }
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) { #paper { padding-top: 6px; padding-bottom: 6px; line-height: 1.45; } }   /* 低いスマホで、下が切れないように */
 #sound { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
 /* おまかせボタンと給水（絵は noren.js が描く。ここは押せる範囲だけ） */
