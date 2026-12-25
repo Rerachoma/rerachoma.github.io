@@ -8,6 +8,7 @@ window.Battle = (() => {
     { hp: 70,  gap: 1.15, fly: 1.35, pair: 0,    chili: 0.12, back: 0,    bend: 0,    hurt: 14 },
     { hp: 100, gap: 0.95, fly: 1.12, pair: 0.22, chili: 0.18, back: 0.18, bend: 0.15, hurt: 15 },
     { hp: 130, gap: 0.8,  fly: 0.98, pair: 0.34, chili: 0.2,  back: 0.3,  bend: 0.4,  hurt: 16 },
+    { hp: 210, gap: 0.75, fly: 0.96, pair: 0.36, chili: 0.2,  back: 0.3,  bend: 0.45, hurt: 17 },   // ラーメンの女神。体力が半分になると本気を出す
   ];
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16 - 0.5);
   const noise = n => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s); };
@@ -83,7 +84,7 @@ window.Battle = (() => {
   return function Battle({ canvas, W, H, lv, rival, gold, calm, sound, hud, tip, pop, end, still, from }) {
     const ctx = canvas.getContext("2d"), img = ctx.createImageData(W, H), out = new Uint32Array(img.data.buffer), deep = new Float32Array(W * H), who = new Uint8Array(W * H);
     canvas.width = W; canvas.height = H;
-    const tall = H > W, P = LEVEL[lv];
+    const tall = H > W, P = LEVEL[lv], holy = lv === 3;   // holy：ラーメンの女神との勝負
     let F = Math.min(W * 1.5, H * 0.95), HY = Math.round(H * 0.36), CX = W / 2;   // 視野の広さと、画面の中心
     const side = still ? still.half : clamp(W / 2 * 2.55 / F - 0.06, 0.7, 2.3);   // 開口部の柱の位置
 
@@ -213,7 +214,7 @@ window.Battle = (() => {
     const colors = {}, paint2 = h => colors[h] || (colors[h] = paint(h));
 
     // ===== 店員さん =====
-    const [C1, , C3] = rival.cloth, KIMONO = paint(C1), LIGHT = paint(C3), SKIN = paint("#ecbb94"), HAIRC = paint(["#2a1a14", "#6b3a1e", "#d9d4cc"][lv]), CREAM = paint("#efe6d0"), KNOT = paint("#fffaf0");
+    const [C1, , C3] = rival.cloth, KIMONO = paint(C1), LIGHT = paint(C3), SKIN = paint("#ecbb94"), HAIRC = paint(["#2a1a14", "#6b3a1e", "#d9d4cc", "#f0cd68"][lv]), CREAM = paint("#efe6d0"), KNOT = paint("#fffaf0");
     const MARK = picture(40, 48, b => { b(0, 0, 40, 48, "#efe6d0"); b(0, 0, 40, 1, "#fffaf0"); [9, 20, 31].forEach(x => b(x, 30, 1, 18, "#d3c8ae")); for (let k = 0; k < 24; k++) b(8 + k, 13 + (k < 4 || k > 19 ? 0 : Math.abs((k + 2) % 8 - 4) - 2), 1, 2, "#31549a"); });
     const BANDC = picture(48, 6, b => { b(0, 0, 48, 6, "#fffaf0"); b(0, 5, 48, 1, "#cfc7b3"); b(21, 1, 6, 4, "#d8352a"); b(22, 0, 4, 6, "#d8352a"); });
     const faces = {};
@@ -240,9 +241,9 @@ window.Battle = (() => {
         if (lv === 1) { b(14, 27, 4, 3, "#6b3a1e"); }
       }));
     }
-    const man = { x: 0, y: 0, lean: 0, twist: 0, tilt: 0, nod: 0, look: 0, L: [-0.38, 0.55, -0.55], R: [0.38, 0.55, -0.55], z: 3.05 };
+    const man = { x: 0, y: 0, lean: 0, twist: 0, tilt: 0, nod: 0, look: 0, L: [-0.38, 0.55, -0.55], R: [0.38, 0.55, -0.55], z: lv === 3 ? 3.36 : 3.05 };
     let mood = "normal", hold = null, handAt = [0, 1, 2.6];
-    const root = () => M.of(M.move(man.x, man.y, man.z), M.ry(man.twist), M.rz(man.tilt), M.rx(-man.lean));
+    const root = () => M.of(M.move(man.x, man.y + (holy ? rise - 0.28 + Math.sin(t * 1.7) * 0.05 : 0), man.z), M.ry(man.twist), M.rz(man.tilt), M.rx(-man.lean));
     function staff() {
       const m = root(), at = p => M.at(m, p);
       id = 2;
@@ -259,14 +260,86 @@ window.Battle = (() => {
         put(BAND, BANDC, M.of(h, M.move(0, 0.42, 0), M.size(1.05, 0.13, 1.05)));                 // はちまき
         [-1, 1].forEach(q => put(BOX, KNOT, M.of(h, M.move(0.9 + q * 0.12, 0.5 + q * 0.16, 0.5), M.rz(q * 0.7), M.size(0.22, 0.07, 0.07))));
       }
+      arms(at, KIMONO, CREAM, SKIN);
+    }
+    function arms(at, KIMONO, CREAM, SKIN) {
       id = 4;
       [["L", -1], ["R", 1]].forEach(([k, q]) => {  // うで：肩と手の位置から、ひじの位置を決める
         const s = at([q * 0.47, 0.93, 0]), t = at(man[k]), d = sub(t, s), n = Math.min(0.92, len(d)), e0 = add(s, mul(unit(d), n)), bend = Math.sqrt(Math.max(0, 0.48 ** 2 - (n / 2) ** 2));
         const e = add(mul(add(s, e0), 0.5), mul(unit([q * 0.7, -0.8, 0.15]), bend)), cut = add(e, mul(sub(e0, e), 0.25));
         blob(s, 0.16, KIMONO); tube(s, e, 0.16, 0.135, KIMONO); blob(e, 0.135, KIMONO); tube(e, cut, 0.14, 0.13, CREAM);
         tube(cut, e0, 0.1, 0.075, SKIN); blob(e0, 0.12, SKIN);
-        if (hold?.hand === k) { handAt = add(e0, [0, 0.1, -0.12]); things[hold.kind](M.of(M.move(...handAt), M.ry(0.4), M.size(hold.r))); }
+        if (hold?.hand === k) { handAt = add(e0, [0, 0.1, -0.12]); if (hold.big) handAt = add(handAt, [-0.14, 0.3, -0.1]); things[hold.kind](M.of(M.move(...handAt), M.ry(0.4), M.size(hold.r))); }
       });
+    }
+
+    // ===== ラーメンの女神 =====
+    // 麺の髪、なるとの後光、海苔の羽。大きな丼の中から現れる
+    let fury = false, rise = holy ? -2.6 : 0;
+    const SILK = paint("#fdf3dc"), GOLD = paint("#e9b53c"), FAIR = paint("#f8d5b6"), NOODLE = [paint("#f3d274"), paint("#e2b850")], NORI = paint("#24452f"), NORI2 = paint("#315a3e"), HASHI = paint("#a3241d"), BROTH = paint("#e0a951"), CLOUD = paint("#ffffff");
+    const HALO = picture(32, 32, b => { b(0, 0, 32, 32, "#fffdf6"); for (let a = 0; a < 12; a += 0.04) b(16 + Math.cos(a) * a * 0.95, 16 + Math.sin(a) * a * 0.95, 2.4, 2.4, "#f2719a"); });
+    const divine = {};
+    function visage(mood) {                        // 女神の顔。ふだんは目を閉じ、本気になると金色の目を開く
+      return divine[mood + fury] || (divine[mood + fury] = picture(32, 32, b => {
+        const K = "#5a2c17", eyes = [[7, 1], [20, -1]];
+        b(0, 0, 32, 32, "#f8d5b6"); b(5, 19, 4, 2, "#f2a594"); b(23, 19, 4, 2, "#f2a594"); b(15, 7, 2, 3, "#d8352a"); b(15, 18, 2, 1, "#d99c78");
+        eyes.forEach(([x, q]) => {
+          const o = q > 0 ? -1 : 5;                // 目じりのまつげ
+          if (mood === "hurt") [0, 1, 2].forEach(i => { b(x + (q > 0 ? i : 3 - i), 12 + i, 2, 1, K); b(x + (q > 0 ? i : 3 - i), 16 - i, 2, 1, K); });
+          else if (mood === "dizzy") { b(x, 11, 5, 1, K); b(x, 11, 1, 6, K); b(x, 16, 6, 1, K); b(x + 5, 13, 1, 4, K); b(x + 2, 13, 4, 1, K); b(x + 2, 13, 1, 2, K); }
+          else if (mood === "win") { b(x, 15, 1, 1, K); b(x + 1, 14, 3, 1, K); b(x + 4, 15, 1, 1, K); }
+          else if (fury) { b(x, 12, 5, 5, "#fffdf6"); b(x + 1, 12, 3, 5, "#e9a51e"); b(x + 2, 13, 1, 3, K); b(x - (q > 0 ? 1 : 0), 11, 6, 1, K); b(x + o, 10, 1, 2, K); }
+          else { b(x, 14, 1, 1, K); b(x + 1, 15, 3, 1, K); b(x + 4, 14, 1, 1, K); b(x + o, 13, 1, 1, K); }
+          for (let i = 0; i < 5; i++) { const inn = q > 0 ? i : 4 - i; b(x + i, 8 + (fury && mood !== "win" ? Math.round(inn * 0.6) : inn === 0 ? 1 : 0), 1, 1, "#b98330"); }
+        });
+        if (mood === "throw" || mood === "hurt") { b(13, 22, 6, 4, "#7c2a22"); b(14, 24, 4, 2, "#e2604f"); }
+        else if (mood === "win") { b(12, 22, 8, 1, "#b83a35"); b(13, 23, 6, 2, "#d9534a"); }
+        else { b(13, 23, 6, 1, "#c9453d"); b(14, 24, 4, 1, "#e2776b"); }
+      }));
+    }
+    function goddess() {
+      const m = root(), at = p => M.at(m, p), h = M.of(m, M.move(0, 1.5, -0.04), M.rx(-man.nod), M.size(0.31, 0.36, 0.3)), flap = Math.sin(t * (fury ? 7 : 3)) * 0.1;
+      id = 2;                                      // なるとの後光
+      put(DISC, HALO, M.of(m, M.move(0, 1.56, 0.42), M.rz(t * (fury ? 1.4 : 0.5)), M.size(0.62, 0.62, 0.02)), 0.78);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 - t * 0.5; blob(at([Math.cos(a) * 0.76, 1.56 + Math.sin(a) * 0.76, 0.42]), 0.045, GOLD); }
+      id = 10;                                     // 海苔の羽
+      [-1, 1].forEach(q => [0.45, 0.85, 1.28].forEach((a, i) => put(BOX, i % 2 ? NORI2 : NORI, M.of(m, M.move(q * 0.3, 0.86, 0.3 + i * 0.03), M.rz(-q * (a + flap * (i + 1) * 0.6)), M.move(0, 0.55, 0), M.size(0.15, 0.4 - i * 0.04, 0.015)))));
+      id = 2;
+      put(TORSO, SILK, M.of(m, M.size(0.86, 1, 0.88))); put(OBI, GOLD, M.of(m, M.move(0, 0.28, 0), M.size(0.84, 1.2, 0.84))); put(LEFT, GOLD, M.of(m, M.size(0.88, 1, 0.9))); put(RIGHT, GOLD, M.of(m, M.size(0.88, 1, 0.9)));
+      tube(at([0, 1.02, 0]), at([0, 1.28, -0.02]), 0.1, 0.095, FAIR); put(SMALL, FAIR, M.of(m, M.move(0, 1.03, -0.1), M.size(0.13, 0.1, 0.1)));
+      blob(at([0, 0.93, -0.27]), 0.05, RED);
+      id = 3;
+      put(SPHERE, visage(mood), h); put(SMALL, FAIR, M.of(h, M.move(0, -0.12, -1), M.size(0.1, 0.12, 0.12)));
+      id = 11;                                     // 麺の髪。ゆらゆら流れる
+      put(HAIR, NOODLE[0], M.of(h, M.move(0, 0.03, 0.04), M.size(1.12, 1.12, 1.12)));
+      blob(M.at(h, [0, 1.28, 0.2]), 0.15, NOODLE[0], SPHERE);
+      [-1, 1].forEach(q => { tube(M.at(h, [q * -0.75, 0.95, 0.1]), M.at(h, [q * 0.95, 1.75, 0.1]), 0.022, 0.028, HASHI); });
+      [-1, 1].forEach(q => { for (let i = 0; i < 6; i++) {
+        let a = M.at(h, [q * (1.02 - i * 0.08), 0.35 - i * 0.05, -0.25 + i * 0.24]);
+        for (let j = 1; j < 5; j++) { const e = M.at(m, [q * (0.33 + i * 0.045 + j * 0.05 + Math.sin(t * 2.4 + i * 0.8 + j) * 0.035 * j), 1.52 - j * 0.29, -0.1 + i * 0.07 + j * 0.02]); tube(a, e, 0.05 - j * 0.004, 0.046 - j * 0.004, NOODLE[i % 2]); a = e; }
+      } });
+      [-1, 1].forEach(q => { const p = M.at(h, [q * 0.98, 0.5, -0.45]); id = 12; things.egg(M.of(M.move(...p), M.ry(-q * 0.5), M.size(0.12))); });   // 味玉の髪かざり
+      arms(at, SILK, GOLD, FAIR);
+    }
+    // 女神の世界：雲の海と、回る光
+    const DAY = ["#4b9bd2", "#74b9df", "#a5d5ec", "#fbe6b8", "#ffcb7d"], DUSK = ["#2a1240", "#561f5c", "#952f5c", "#d2563f", "#f59d4b"], heavens = [DAY, DUSK].map(p => p.map(c => pack(...hex(c))));
+    const beam = holy ? new Float32Array(W * H) : null;
+    if (holy) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) beam[y * W + x] = Math.atan2(y - H * 0.24, x - W / 2) / Math.PI * 9;
+    function heaven(t) {
+      const c = heavens[fury ? 1 : 0], spin = calm ? 0 : t * 0.22;
+      for (let y = 0, i = 0; y < H; y++) { const n = Math.min(3.99, y / H * 5.4); for (let x = 0; x < W; x++, i++) { const b = beam[i] + spin + 99, k = n + BAYER[(y & 3) * 4 + (x & 3)] + ((b & 1) ? 0.55 : 0); out[i] = c[clamp(Math.round(k), 0, 4)]; } }
+      const mist = fury ? paint2("#e58a7a") : CLOUD;
+      id = 0;
+      for (let i = 0; i < 16; i++) { const x = ((noise(i) * 9 + t * (0.08 + noise(i + 5) * 0.1)) % 9) - 4.5, z = 4.6 + noise(i + 9) * 2.6, y = -0.35 + noise(i + 3) * 0.35; [[-0.4, 0, 0.36], [0, 0.12, 0.5], [0.45, 0, 0.38]].forEach(([dx, dy, r]) => put(SMALL, mist, M.of(M.move(x + dx, y + dy, z), M.size(r * 1.3, r * 0.75, r)))); }
+      id = 13;                                     // うかんでいる具
+      for (let i = 0; i < 6; i++) { const q = i % 2 ? 1 : -1; things[["naruto", "egg", "pork"][i % 3]](M.of(M.move(q * (1.5 + noise(i) * 1.1), 0.9 + i * 0.32 + Math.sin(t + i) * 0.1, 5.4), M.ry(t * 0.6 + i), M.size(0.24))); }
+      id = 1; put(PLANE, DESK, M.of(M.move(0, 0, 0), M.size(3.2, 1, 2.5)), 0.75);
+      id = 0; put(BOX, DARKWOOD, M.of(M.move(0, -0.09, 2.5), M.size(3.2, 0.085, 0.02)));
+      id = 9;                                      // 女神が出てくる丼
+      const b = M.of(M.move(0, 0.06, 3.42), M.size(0.88, 0.8, 0.84));
+      put(DISH, RIMW, b); put(BAND, RED, M.of(b, M.move(0, 0.16, 0), M.size(0.985, 0.03, 0.985))); put(BAND, BLUE, M.of(b, M.move(0, -0.02, 0), M.size(0.93, 0.05, 0.93)));
+      put(DISC, BROTH, M.of(b, M.move(0, 0.19, 0), M.rx(Math.PI / 2), M.size(0.94, 0.94, 0.01)), 0.7);
+      for (let i = 0; i < 12; i++) { const k = (t * 0.4 + i / 12) % 1, a = i * 2.4; dot([Math.cos(a) * 0.7, 0.3 + k * 1.2, 3.42 + Math.sin(a) * 0.5], 0.08 + k * 0.14, 0xffffffff, 0.4 * (1 - k)); }
     }
 
     // ===== 投げてくる具 =====
@@ -274,7 +347,7 @@ window.Battle = (() => {
     const MEAT = picture(24, 24, (b, g) => { b(0, 0, 24, 24, "#7c4228"); [["#b9714f", 11], ["#f0cfae", 9], ["#c98562", 7], ["#f0cfae", 4.5], ["#b9714f", 3]].forEach(([c, r]) => { for (let y = -12; y < 12; y++) { const w = Math.sqrt(Math.max(0, r * r - y * y)); if (w) b(12 - w, 12 + y, w * 2, 1, c); } }); });
     const IC = picture(32, 20, (b, g) => { b(0, 0, 32, 20, "#2b2f36"); b(0, 0, 32, 1, "#6b727d"); b(2, 8, 3, 4, "#111317"); g.font = '16px "Dot"'; [0, 1, 2, 3, 4].forEach(i => b(9 + i * 4, 7, 3, 2, "#aab2bb")); [0, 1, 2].forEach(i => b(9 + i * 5, 11, 4, 2, "#7d848a")); });
     const RIMW = paint("#fffef8"), PORKRIM = paint("#7c4228"), YOLK = paint("#f6931e"), EGGW = paint("#fffaf0"), LEG = paint("#d5dade"), CHILI = paint("#e8281c"), STEM = paint("#5da03a"), SOUPC = paint("#dcb476"), BOWLB = paint("#b52c23");
-    const things = {
+    const things = {                                // 具の形
       naruto: m => put(DISC, SWIRL, M.of(m, M.size(1, 1, 0.22))),
       pork: m => put(DISC, MEAT, M.of(m, M.size(1.05, 1.05, 0.2))),
       egg: m => { put(SPHERE, EGGW, M.of(m, M.size(1, 0.8, 0.62))); put(SMALL, YOLK, M.of(m, M.move(0.05, 0, -0.42), M.size(0.58, 0.5, 0.32))); },
@@ -295,9 +368,9 @@ window.Battle = (() => {
       const z = 0.62, sx = W * (0.5 + (Math.random() - 0.5) * (tall ? 0.62 : 0.5)), sy = H * (tall ? 0.36 + Math.random() * 0.34 : 0.34 + Math.random() * 0.34);
       return [cam.x + (sx - W / 2) * z / F, 1 - (sy - HY) * z / F, z];
     }
-    function launch(from, kind, back = false) {
-      const to = aim(), fly = P.fly * (back ? 0.72 : 1) * (0.92 + Math.random() * 0.2);
-      items.push({ kind, r: kind === "bowl" ? 0.21 : kind === "chili" ? 0.15 : 0.16, from: [...from], to, k: 0, fly, arc: 0.25 + Math.random() * 0.3, bend: Math.random() < P.bend ? (Math.random() < 0.5 ? -1 : 1) * 0.42 : 0, spin: Math.random() * 6, vs: 3 + Math.random() * 4, dir: 1 });
+    function launch(from, kind, more = {}) {
+      const to = aim(), fly = P.fly * (0.92 + Math.random() * 0.2);
+      items.push({ kind, r: kind === "bowl" ? 0.21 : kind === "chili" ? 0.15 : 0.16, from: [...from], to, k: 0, fly, arc: 0.25 + Math.random() * 0.3, bend: Math.random() < P.bend ? (Math.random() < 0.5 ? -1 : 1) * 0.42 : 0, spin: Math.random() * 6, vs: 3 + Math.random() * 4, dir: 1, ...more });
       sound.wood();
     }
     const place = o => { const k = o.k; return [mix(o.from[0], o.to[0], k) + Math.sin(k * Math.PI) * o.bend, mix(o.from[1], o.to[1], k) + Math.sin(k * Math.PI) * o.arc, mix(o.from[2], o.to[2], k)]; };
@@ -305,6 +378,9 @@ window.Battle = (() => {
     function strike(o) {                           // 打ち返す
       const p = place(o), good = p[2] < 1.15;
       if (o.kind === "chili") { burst(p, 0xff2a3cff, 26, 2.2); items.splice(items.indexOf(o), 1); pop("からい！"); return ouch(12, "#e8281c"); }
+      if (o.hits > 1) {                            // 大盛り：何回か打って押し返す
+        o.hits--; o.from = p; o.to = aim(); o.from[2] = Math.min(2.5, p[2] + 1.15); o.k = 0; o.fly = 0.72; o.bend = 0; o.arc = 0.12; pop(`あと${o.hits}回！`); burst(p, 0xffa8e6ff, 14, 1.6); shake = 0.12; return sound.bowl();
+      }
       o.dir = -1; o.from = p; o.to = [man.x, 1.35, man.z - 0.35]; o.k = 0; o.fly = good ? 0.28 : 0.4; o.arc = 0.12; o.bend = 0; o.good = good; o.vs = 16;
       burst(p, 0xffa8e6ff, good ? 16 : 7, 1.4);
       if (good) { pop("会心！"); if (!calm) slowFor = 0.09; }
@@ -317,19 +393,27 @@ window.Battle = (() => {
       if (!my) finish(false);
     }
     function hitMan(o) {
-      foe = Math.max(0, foe - (o.good ? 13 : 8) * (o.kind === "bowl" ? 1.4 : 1)); row++; report();
+      foe = Math.max(0, foe - (o.big ? 28 : o.good ? 13 : 8) * (o.kind === "bowl" && !o.big ? 1.4 : 1)); row++; report();
       burst(o.to, 0xff7fd8ff, 20, 1.8); sound.wood(); hold = null; mood = "hurt"; go("hurt", 0.5); white = 0.08;
       if (!foe) return finish(true);
-      if (row >= 4) { row = 0; dizzyHits = 0; items.length = 0; mood = "dizzy"; go("dizzy", 2.7); pop("今だ、連打！"); }
+      if (holy && !fury && foe <= P.hp / 2) {      // 半分をきると、目を開いて本気になる
+        fury = true; row = 0; items.length = 0; rain = []; turn = 2; my = Math.min(100, my + 15); report(); mood = "throw"; go("wrath", 1.6); pop("本気です！"); sound.call(); shake = 0.3; return;
+      }
+      if (row >= 4) { row = 0; dizzyHits = 0; items.length = 0; rain = []; mood = "dizzy"; go("dizzy", 2.7); pop("今だ、連打！"); }
     }
     function finish(won) {
       if (state === "end") return;
-      state = "end"; t = 0; items.length = 0; hold = null; mood = won ? "dizzy" : "win"; go(won ? "down" : "win", 99); slowFor = won && !calm ? 0.7 : 0;
+      state = "end"; t = 0; items.length = 0; hold = null; rain = []; mood = won && !holy ? "dizzy" : "win"; go(won ? "down" : "win", 99); slowFor = won && !calm ? 0.7 : 0;
       end(won);
     }
 
     // ===== 1コマ =====
+    let rain = [], turn = 0;                       // rain：これから降らせる具の時刻、turn：何回投げたか
     const POSE = {
+      call: () => ({ L: [-0.6, 1.85 + Math.sin(t * 9) * 0.05, -0.1], R: [0.6, 1.85 + Math.cos(t * 9) * 0.05, -0.1], lean: -0.08, nod: -0.12 }),   // 両手を上げて、具の雨をよぶ
+      lift: () => ({ L: [-0.42, 1.55, -0.45], R: [0.12, 1.6, -0.45], lean: -0.12 }),                                                            // 大盛りの丼を持ち上げる
+      wrath: () => ({ L: [-0.8, 1.2 + Math.sin(t * 20) * 0.02, -0.1], R: [0.8, 1.2 + Math.cos(t * 20) * 0.02, -0.1], lean: -0.1, y: 0.18 }),
+      pray: () => ({ L: [-0.06, 0.98, -0.5], R: [0.06, 0.98, -0.5], lean: 0.12 + Math.sin(t * 1.6) * 0.03, nod: 0.12 }),                        // 負けたら手を合わせて「ごちそうさま」
       idle: () => ({ L: [-0.36, 0.66 + Math.sin(t * 6) * 0.05, -0.52], R: [0.36, 0.66 + Math.cos(t * 6) * 0.05, -0.52], lean: 0.08, twist: Math.sin(t * 3) * 0.08 }),
       wind: () => throwSide === "R" ? { L: [-0.3, 0.95, -0.7], R: [0.82, 1.4, 0.3], lean: -0.14, twist: -0.55 } : { R: [0.3, 0.95, -0.7], L: [-0.82, 1.4, 0.3], lean: -0.14, twist: 0.55 },
       throw: () => throwSide === "R" ? { L: [-0.6, 0.4, 0.1], R: [0, 0.8, -1], lean: 0.32, twist: 0.45 } : { R: [0.6, 0.4, 0.1], L: [0, 0.8, -1], lean: 0.32, twist: -0.45 },
@@ -340,19 +424,30 @@ window.Battle = (() => {
     };
     function think(dt) {                           // 店員さんの動き
       phaseT -= dt;
-      const p = { tilt: 0, nod: 0, y: 0, ...POSE[phase]() }, q = 1 - Math.exp(-dt * (phase === "throw" ? 22 : phase === "down" ? 5 : 11));
+      const p = { lean: 0, twist: 0, tilt: 0, nod: 0, y: 0, ...POSE[holy && phase === "down" ? "pray" : phase]() }, q = 1 - Math.exp(-dt * (phase === "throw" ? 22 : phase === "down" ? 5 : 11));
       ["lean", "twist", "tilt", "nod", "y"].forEach(k => { man[k] = mix(man[k], p[k], q); });
       ["L", "R"].forEach(k => { man[k] = man[k].map((v, i) => mix(v, p[k][i], q)); });
-      if (state === "go" && phase !== "dizzy" && phase !== "hurt") targetX = Math.sin(t * (0.9 + lv * 0.35)) * Math.min(0.42, side * 0.4); else if (state === "end") targetX = 0;
+      if (holy) { const up = state === "in" && !calm ? clamp((t - 0.5) / 1.5, 0, 1) : 1; rise = -2.6 * (1 - up) ** 2; }
+      if (state === "go" && phase !== "dizzy" && phase !== "hurt") targetX = Math.sin(t * (0.9 + Math.min(2, lv) * 0.35)) * Math.min(0.42, side * 0.4) * (holy ? 0.6 : 1); else if (state === "end") targetX = 0;
       man.x = mix(man.x, targetX, 1 - Math.exp(-dt * 4));
       if (state !== "go") return;
+      if (rain.length && t >= rain[0]) {           // 具の雨：左右に散らして、順番に落とす
+        rain.shift(); const q = rain.length % 2 ? 1 : -1, to = aim(); to[0] = cam.x + q * (0.03 + Math.random() * W * 0.26 * 0.62 / F);
+        launch([q * (0.3 + Math.random() * 0.5), 3, 3], Math.random() < 0.12 ? "chili" : KINDS[Math.floor(Math.random() * KINDS.length)], { to, fly: P.fly * 1.12, bend: 0, arc: 0 });
+      }
       if (phase === "idle") {
         mood = "normal"; wait -= dt;
-        if (wait <= 0) {
+        if (wait <= 0 && holy && ++turn % 4 === 3) {
+          mood = "throw";
+          if (turn % 8 === 3) { const n = fury ? 7 : 5, gap = fury ? 0.42 : 0.5; rain = Array.from({ length: n }, (_, i) => t + 0.5 + i * gap); go("call", 0.7 + n * gap); pop("具の雨！"); }
+          else { hold = { kind: "bowl", hand: "R", r: 0.42, big: true }; go("lift", 0.9); pop("大盛り！"); if (turn < 9) { tip("大盛りは、3回打って返す！"); setTimeout(() => live && state === "go" && tip(""), 2600); } }
+        } else if (wait <= 0) {
           const kind = Math.random() < P.chili ? "chili" : lv && Math.random() < 0.18 ? "bowl" : KINDS[Math.floor(Math.random() * KINDS.length)];
-          throwSide = Math.random() < 0.5 ? "L" : "R"; hold = { kind, hand: throwSide, r: kind === "bowl" ? 0.2 : 0.15 }; mood = "throw"; go("wind", 0.38 - lv * 0.05);
+          throwSide = Math.random() < 0.5 ? "L" : "R"; hold = { kind, hand: throwSide, r: kind === "bowl" ? 0.2 : 0.15 }; mood = "throw"; go("wind", 0.38 - Math.min(2, lv) * 0.05);
           if (kind === "chili" && !chiliSeen) { chiliSeen = true; tip("赤い唐辛子は、打たずに見送る！"); setTimeout(() => live && state === "go" && tip(""), 2200); }
         }
+      } else if (phase === "lift" && phaseT <= 0) {
+        hold = null; go("throw", 0.3); launch(handAt, "bowl", { r: 0.36, big: true, hits: 3, fly: 1.3, bend: 0, arc: 0.2, vs: 2 });
       } else if (phase === "wind" && phaseT <= 0) {
         go("throw", 0.24); const h = hold; hold = null;
         launch(handAt, h.kind);
@@ -366,10 +461,10 @@ window.Battle = (() => {
         o.k += dt / o.fly; o.spin += dt * o.vs;
         if (o.k < 1) continue;
         if (o.dir < 0) {
-          if (phase !== "dizzy" && !o.good && Math.random() < P.back) { o.dir = 1; o.from = place({ ...o, k: 1 }); o.to = aim(); o.k = 0; o.fly = P.fly * 0.75; o.arc = 0.2; go("throw", 0.25); mood = "throw"; pop("打ち返し！"); sound.wood(); continue; }
+          if (phase !== "dizzy" && !o.good && !o.big && Math.random() < P.back) { o.dir = 1; o.from = place({ ...o, k: 1 }); o.to = aim(); o.k = 0; o.fly = P.fly * 0.75; o.arc = 0.2; go("throw", 0.25); mood = "throw"; pop("打ち返し！"); sound.wood(); continue; }
           items.splice(items.indexOf(o), 1); hitMan(o); if (state === "end") return;
         } else if (o.kind === "chili") { if (o.k > 1.25) items.splice(items.indexOf(o), 1); }
-        else { items.splice(items.indexOf(o), 1); ouch(P.hurt * (o.kind === "bowl" ? 1.3 : 1), { pork: "#b9714f", egg: "#f6931e", chip: "#4a505a", bowl: "#dcb476", naruto: "#ec5f88" }[o.kind]); if (state === "end") return; }
+        else { items.splice(items.indexOf(o), 1); ouch(P.hurt * (o.big ? 2 : o.kind === "bowl" ? 1.3 : 1), { pork: "#b9714f", egg: "#f6931e", chip: "#4a505a", bowl: "#dcb476", naruto: "#ec5f88" }[o.kind]); if (state === "end") return; }
       }
       for (const b of [...bits]) { b.t -= dt; b.v[1] -= 5 * dt; b.p = add(b.p, mul(b.v, dt)); if (b.p[1] < 0.02 && b.p[2] < 2.5) { b.p[1] = 0.02; b.v[1] *= -0.4; } if (b.t <= 0) bits.splice(bits.indexOf(b), 1); }
       splats.forEach(s => { s.t -= dt * 0.9; s.y += dt * 9; }); while (splats[0]?.t <= 0) splats.shift();
@@ -380,10 +475,13 @@ window.Battle = (() => {
         const k = clamp(t / 1.6, 0, 1), e = k * k * (3 - 2 * k);
         F = mix(from.F, F1, e); HY = mix(from.HY, HY1, e); CX = mix(from.CX, CX1, e);
         Object.assign(cam, { x: mix(from.x, c.x, e), y: mix(from.y, c.y, e), z: -Math.sin(e * Math.PI) * 0.35, yaw: 0, pitch: 0, roll: 0 });
+      } else if (state === "in" && holy && !calm) {   // 雲の下から見上げて、ゆっくり目の高さへ
+        const k = clamp(t / 2.4, 0, 1), e = k * k * (3 - 2 * k); Object.assign(cam, { x: 0, y: mix(0.35, 1, e), z: mix(-0.9, 0, e), yaw: 0, roll: 0, pitch: mix(0.16, 0, e) });
       } else if (state === "in") { const k = clamp(t / 1.5, 0, 1), e = 1 - (1 - k) ** 3; Object.assign(cam, { x: (1 - e) * -0.9, y: 1 + (1 - e) * 0.25, z: -1.9 * (1 - e), yaw: (1 - e) * 0.32, roll: 0, pitch: 0 }); if (calm) Object.assign(cam, c); }
       else {
         if (phase === "dizzy" && !calm) Object.assign(c, { z: 1.02 + lunge * 0.12, y: 1.18, x: man.x });
-        if (phase === "down" && !calm) Object.assign(c, { x: tall ? -0.42 : -0.7, yaw: tall ? 0.18 : 0.3, z: tall ? -0.2 : 0.1, y: 1.12, pitch: tall ? -0.16 : -0.1 });
+        if (phase === "down" && holy && !calm) Object.assign(c, { x: 0, y: 1.1, z: 0.45, pitch: tall ? -0.1 : -0.06 });
+        else if (phase === "down" && !calm) Object.assign(c, { x: tall ? -0.42 : -0.7, yaw: tall ? 0.18 : 0.3, z: tall ? -0.2 : 0.1, y: 1.12, pitch: tall ? -0.16 : -0.1 });
         if (phase === "win" && state === "end" && !calm) Object.assign(c, { y: 0.45, pitch: 0.13, roll: 0.07, z: -0.1 });
         const q = 1 - Math.exp(-dt * 5); for (const k in c) cam[k] = mix(cam[k], c[k], q);
       }
@@ -412,8 +510,8 @@ window.Battle = (() => {
     function render() {
       out.fill(0xff0c1a2b); deep.fill(0); who.fill(0);
       if (shake > 0 && !calm) { cam.x += (Math.random() - 0.5) * shake * 0.16; cam.y += (Math.random() - 0.5) * shake * 0.12; }
-      look(); room(t); staff();
-      if (phase === "dizzy" || phase === "down") { const h = phase === "down" ? add(M.at(root(), [0, 1.5, 0]), [0, 0.45, 0]) : M.at(root(), [0, 1.95, 0]); for (let i = 0; i < 5; i++) { const a = t * 5 + i * 1.257; blob([h[0] + Math.cos(a) * 0.42, h[1] + Math.sin(a * 2) * 0.03, h[2] + Math.sin(a) * 0.42], 0.05, YOLK); } }
+      look(); if (holy) { heaven(t); goddess(); } else { room(t); staff(); }
+      if (phase === "dizzy" || (phase === "down" && !holy)) { const h = phase === "down" ? add(M.at(root(), [0, 1.5, 0]), [0, 0.45, 0]) : M.at(root(), [0, 1.95, 0]); for (let i = 0; i < 5; i++) { const a = t * 5 + i * 1.257; blob([h[0] + Math.cos(a) * 0.42, h[1] + Math.sin(a * 2) * 0.03, h[2] + Math.sin(a) * 0.42], 0.05, YOLK); } }
       for (const o of items) {
         const p = place(o), n = 5 + items.indexOf(o) % 3; id = n;
         things[o.kind](M.of(M.move(...p), M.rz(o.spin * 0.6), M.ry(o.kind === "bowl" ? 0 : Math.sin(o.spin) * 0.7), M.rx(o.kind === "bowl" ? 0.5 : Math.cos(o.spin * 0.8) * 0.4), M.size(o.r)));
@@ -426,6 +524,7 @@ window.Battle = (() => {
       outline();
       for (const s of splats) for (let y = -s.r; y <= s.r; y++) { const w = Math.sqrt(Math.max(0, s.r * s.r - y * y)), Y = Math.round(s.y + y); if (Y >= 0 && Y < H) for (let x = Math.max(0, Math.round(s.x - w)); x < Math.min(W, s.x + w); x++) if (BAYER[(Y & 3) * 4 + (x & 3)] + 0.5 < s.t * 1.5) out[Y * W + x] = s.c; }
       if (white > 0 && !calm) for (let i = 0; i < out.length; i++) if (who[i] === 3 && (i + (i / W | 0)) % 2) out[i] = 0xffe6f6ff;
+      if (holy && state === "in" && t < 1) { const k = 1 - t; for (let i = 0; i < out.length; i++) if (BAYER[((i / W | 0) & 3) * 4 + (i % W & 3)] + 0.5 < k) out[i] = 0xffd8f4ff; }   // 光の中から現れる
       if (from?.cover && state === "in" && t < 0.45) { const k = 1 - t / 0.45; for (let i = 0; i < out.length; i++) if (BAYER[((i / W | 0) & 3) * 4 + (i % W & 3)] + 0.5 < k) out[i] = from.cover[i]; }   // 前の画面から、点々でとけるように変わる
       ctx.putImageData(img, 0, 0);
     }

@@ -187,7 +187,7 @@
   // 丼。奥（器のふちとスープ）と手前（スープ・具・器）に分けて描き、大きさごとに取っておく
   function bowl(item, w, eat = 0) {                // eat：食べた量（0〜5。6は、空の底に文字が見える）
     w = Math.max(20, Math.round(w / 2) * 2);
-    const key = item.id + w + "/" + eat;
+    const key = item.id + w + "/" + eat + blessed;
     if (bowls[key]) return bowls[key];
     const s = w / 200, rx = w / 2, ry = Math.round(w * 0.12), deep = Math.round(w * 0.36), edge = Math.max(2, Math.round(3.4 * s));
     const ri = rx - edge, rj = ry - edge * 0.8, foot = Math.max(2, Math.round(5 * s));
@@ -211,7 +211,7 @@
     };
     const ia = A.createImageData(a.width, a.height), ib = C.createImageData(b.width, b.height);
     const put = (img, x, y, c) => { const i = (y * img.width + x) * 4; img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255; };
-    const TONE = ["#fffdf3", "#f1ebdb", "#dcd4c0", "#bfb6a1", "#9a917f"].map(rgb), RIM = rgb("#fffef8"), WALL = rgb("#cfc7b3"), DARK = rgb("#a59c87");
+    const TONE = (blessed ? ["#ffeaa0", "#f2c750", "#dba52f", "#b57f1d", "#8a5c12"] : ["#fffdf3", "#f1ebdb", "#dcd4c0", "#bfb6a1", "#9a917f"]).map(rgb), RIM = rgb(blessed ? "#fff3c0" : "#fffef8"), WALL = rgb("#cfc7b3"), DARK = rgb("#a59c87");
     for (let Y = 0; Y < a.height; Y++) for (let X = 0; X < a.width; X++) {
       const dx = X - ox + 0.5, dy = Y - oy + 0.5;
       if (inside(dx, dy, rx, ry) <= 1) {
@@ -239,7 +239,7 @@
       if (yb - yo < 20 * q) continue;
       const m = ((x / q % 48) + 48) % 48, z = m < 32 ? Math.abs((m + 2) % 8 - 4) * 2 - 4 : 0;
       box(C, ox + x, oy + yo + 5 * q, 1, Math.max(1, Math.round(q)), k > 0.45 ? "#8a1d18" : "#b52c23");
-      box(C, ox + x, oy + yo + (13 + z) * q, 1, Math.max(1, Math.round(2 * q)), k > 0.45 ? "#213a66" : "#31549a");
+      box(C, ox + x, oy + yo + (13 + z) * q, 1, Math.max(1, Math.round(2 * q)), blessed ? (k > 0.45 ? "#8a1d18" : "#b52c23") : k > 0.45 ? "#213a66" : "#31549a");
       box(C, ox + x, oy + yo + 21 * q, 1, Math.max(1, Math.round(q)), k > 0.45 ? "#8a1d18" : "#b52c23");
     }
     // 麺：スープから見えかくれする細い線
@@ -312,10 +312,11 @@
   const RIVALS = [
     { name: "見習い", cloth: ["#2d3b60", "#222d4b", "#43547f"], hello: "具の投げ合いで勝負だ！",   win: "まいりました…。先輩、お願いします！", lose: "へへ、まだまだですね。" },
     { name: "先輩",   cloth: ["#2f5a45", "#213f31", "#4b8266"], hello: "後輩が世話になったな。",   win: "やるじゃないか…。店長を呼んでくる！", lose: "出直してきな。" },
-    { name: "店長",   cloth: ["#3a3438", "#262226", "#5e555b"], hello: "……来なさい。",             win: "見事だ。のれんを金色にしておこう。",   lose: "百年早い。" },
+    { name: "店長",   cloth: ["#3a3438", "#262226", "#5e555b"], hello: "……来なさい。",             win: "見事だ。…ん？丼が光っている！",      lose: "百年早い。" },
+    { name: "女神", full: "ラーメンの女神", cloth: ["#fdf3dc", "#e9b53c", "#fff8e8"], hello: "わたしはラーメンの女神。", win: "見事です。金の丼を授けましょう。", lose: "まだ麺が伸びていますよ。" },
   ];
-  let jolt = 0, hail = false, mad = 0, visit = false, visitTimer = 0, fight = null, champion = false;
-  try { champion = !!localStorage.getItem("noren-champion"); } catch {}
+  let jolt = 0, hail = false, mad = 0, visit = false, visitTimer = 0, fight = null, champion = false, blessed = false;   // champion：店長に勝った（金ののれん）、blessed：女神に勝った（金の丼）
+  try { champion = !!localStorage.getItem("noren-champion"); blessed = !!localStorage.getItem("noren-goddess"); } catch {}
   const now = { item: null, blind: 0, staff: 0, bow: 0, side: 0, push: 0, water: 0, eat: 0 };
   const puff = [0, 0, 0, 0, 0, 0];                 // のれんの1枚ずつの、ゆれの大きさ
   let tick = 0, glyphs = null, pouring = false, pressed = false;
@@ -754,6 +755,11 @@
     });
     const beat = async (ms, title, text) => { if (fight !== me) return; show(title, text); SOUND.wood(); await new Promise(r => setTimeout(r, ms)); };
     const how = matchMedia("(hover: hover)").matches ? "飛んでくる具をクリック！（Space でも）" : "飛んでくる具をタップ！";
+    if (champion && !lv && from) {                 // 店長に勝ったことがある人は、女神からも始められる
+      const pick = await new Promise(done => { show("", "", ["見習いから", () => done(1)], ["女神に挑む", () => done(2)]); });
+      if (fight !== me) return;
+      if (pick === 2) return challenge(3);
+    }
     await beat(1700, "", how);
     if (fight === me) talk("");
     await beat(650, "3", how); await beat(650, "2", how); await beat(650, "1", how);
@@ -768,13 +774,14 @@
     const foe = RIVALS[me.lv], boss = me.lv === RIVALS.length - 1, title = won ? (boss ? "全勝！" : "勝ち！") : "負け…";
     me.state = "end";
     SOUND.bowl(); if (won) SOUND.win();
-    if (won && boss) { champion = true; try { localStorage.setItem("noren-champion", "1"); } catch {} }
+    if (won && me.lv === 2) { champion = true; try { localStorage.setItem("noren-champion", "1"); } catch {} }
+    if (won && boss) { blessed = true; try { localStorage.setItem("noren-goddess", "1"); } catch {} }
     talk(won ? foe.win : foe.lose);
     show(title, "");
     setTimeout(() => {                             // 連打の勢いでボタンを押さないように、少し待つ
       if (fight !== me) return;
       const quit = ["やめる", stopFight];
-      show(title, "", ...(won && boss ? [["席に戻る", stopFight]] : won ? [[`${RIVALS[me.lv + 1].name}と勝負`, () => challenge(me.lv + 1)], quit] : [["もう一度", () => challenge(me.lv)], quit]));
+      show(title, "", ...(won && boss ? [["席に戻る", stopFight]] : won ? [[`${RIVALS[me.lv + 1].full || RIVALS[me.lv + 1].name}と勝負`, () => challenge(me.lv + 1)], quit] : [["もう一度", () => challenge(me.lv)], quit]));
     }, 1500);
   }
   function stopFight() {
